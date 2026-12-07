@@ -58,7 +58,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   });
 
   const first = safeName.split(" ")[0];
-  const when = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date());
+  const sentAt = new Date(), tz = "Asia/Kolkata";
+  const when = `${new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: tz }).format(sentAt)}, ${new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: tz }).format(sentAt)}`;
   const preview = safeMessage.replace(/\s+/g, " ").slice(0, 110);
 
   try {

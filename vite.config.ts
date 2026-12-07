@@ -1,6 +1,20 @@
 import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import type { Plugin as PostcssPlugin } from "postcss";
+
+/**
+ * Every CSS px length (over 2px) becomes rem, so the whole layout follows the root font size.
+ * Desktop sets that to 80% (index.css), which gives the look of the browser at 80% zoom.
+ * Media query conditions are untouched (they are at-rule params, not declarations); write PX to keep a length in pixels.
+ */
+const pxToRem = (): PostcssPlugin => ({
+  postcssPlugin: "px-to-rem",
+  Declaration(decl) {
+    if (!decl.value.includes("px")) return;
+    decl.value = decl.value.replace(/(-?\d*\.?\d+)px\b/g, (m, n) => (Math.abs(+n) <= 2 ? m : `${+(+n / 16).toFixed(4)}rem`));
+  },
+});
 
 /**
  * Runs the Vercel function in api/contact.ts inside `npm run dev`, with the values from .env,
@@ -39,6 +53,7 @@ function localApi(): Plugin {
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react(), localApi()],
+  css: { postcss: { plugins: [pxToRem()] } },
   build: {
     rollupOptions: {
       output: {

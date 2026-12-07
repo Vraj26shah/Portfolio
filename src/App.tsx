@@ -63,8 +63,20 @@ function Bento() {
   // The clock writes its text directly, so the cards never re-render while you scroll.
   const clock = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    const fmt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
-    const f = () => { const s = fmt.format(new Date()); if (clock.current && clock.current.textContent !== s) clock.current.textContent = s; };
+    const fmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
+    const f = () => {
+      const parts = fmt.formatToParts(new Date());
+      const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+      const time = `${get("hour")}:${get("minute")}`, ampm = get("dayPeriod").toUpperCase();
+      const el = clock.current;
+      if (!el || el.dataset.t === time + ampm) return;
+      el.dataset.t = time + ampm;
+      el.textContent = time;
+      const s = document.createElement("span");
+      s.className = "bento__ampm";
+      s.textContent = ampm;
+      el.append(s);
+    };
     f();
     const id = setInterval(f, 20000);
     return () => clearInterval(id);

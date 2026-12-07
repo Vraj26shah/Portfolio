@@ -539,6 +539,8 @@ main { overflow-x: clip; }
 /* the letter roll clips only vertically, so wide letters (the S in LET'S) keep their right edge */
 .roll__c { overflow: visible; overflow-y: clip; }
 
+.bento__ampm { margin-left: 0.18em; font-size: 0.42em; font-weight: 700; letter-spacing: 0.04em; vertical-align: 0.9em; opacity: 0.75; }
+
 /* Project cards on desktop: end above the floating dock, and tighten on shorter screens so the
    buttons are always in view. */
 @media (min-width: 900px) {

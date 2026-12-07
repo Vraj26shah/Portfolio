@@ -21,7 +21,7 @@
   --f-hand: "Caveat", cursive;
 
   --gutter: clamp(20px, 4vw, 56px);
-  --maxw: 1320px;
+  --maxw: 1320PX; /* upper-case PX: kept in real pixels by the px-to-rem step, so the page width does not shrink with the 80% scale */
   --r: 14px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
@@ -53,3 +53,9 @@ ol, ul { list-style: none; }
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 .tabular { font-variant-numeric: tabular-nums; }
+
+/* Desktop default scale: the site at 100% zoom looks like the browser at 80%. All CSS sizes are rem
+   (vite.config.ts converts px), so this one value scales the layout; vw/svh parts already fit the screen. */
+@media (min-width: 900px) {
+  :root { font-size: 80%; }
+}
