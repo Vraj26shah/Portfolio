@@ -538,3 +538,42 @@ main { overflow-x: clip; }
 }
 /* the letter roll clips only vertically, so wide letters (the S in LET'S) keep their right edge */
 .roll__c { overflow: visible; overflow-y: clip; }
+
+/* Project cards on desktop: end above the floating dock, and tighten on shorter screens so the
+   buttons are always in view. */
+@media (min-width: 900px) {
+  .pcard { padding-bottom: 92px; }
+  .pcard__grid { padding-block: clamp(1.2rem, 3vh, 3rem); }
+}
+@media (min-width: 900px) and (max-height: 860px) {
+  .pcard { padding-top: 76px; }
+  .pcard .chips { display: none; }
+  .pcard__title { margin-top: 0.5rem; }
+  .pcard__body { margin-top: 0.7rem; font-size: 0.96rem; line-height: 1.5; }
+  .pcard__facts { margin: 1rem 0 0; }
+  .pcard__facts > div { padding: 0.6rem 0.75rem; }
+  .pcard__links { margin-top: 1rem; }
+  .pcard__links .btn { padding-block: 0.7rem; }
+}
+@media (min-width: 900px) and (max-height: 640px) {
+  .pcard__facts dt { display: none; }
+  .pcard__body { font-size: 0.9rem; }
+  .pcard__note { display: none; }
+}
+/* match visual: let the doubt text wrap instead of being cut on narrower desktops */
+.doubt p { overflow-wrap: anywhere; }
+/* narrower desktops: keep the floating overlay inside its card */
+@media (min-width: 900px) and (max-width: 1180px) {
+  .media__float { right: 0; width: 56%; }
+  .media__float .vis { zoom: 0.82; }
+}
+/* small phones: nothing may force a card wider than the screen */
+@media (max-width: 899px) {
+  .pcard__grid { grid-template-columns: minmax(0, 1fr); }
+  .contact__mail { font-size: clamp(0.95rem, 4.7vw, 2.4rem); }
+}
+.browser__bar span { min-width: 0; }
+.pcard__media > .media { min-width: 0; }
+.browser { max-width: 100%; }
+.browser__bar span { flex: 1 1 0; width: 0; }
+@media (max-width: 899px) { .pcard__media > .media { width: 100%; } }
