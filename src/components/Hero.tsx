@@ -15,7 +15,15 @@ const FLUID = ["#ff5a1f", "#ffb347", "#c2321b"];
 
 export default function Hero() {
   const ref = useRef<HTMLElement>(null);
-  const [mobile] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches);
+  // The WebGL fluid runs everywhere it can run smoothly (touch drags it on phones too);
+  // low-memory or low-core devices get a CSS glow that costs almost nothing.
+  const [mobile] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 899px)").matches);
+  const [fluid] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    const weak = (nav.deviceMemory ?? 8) <= 3 || (nav.hardwareConcurrency ?? 8) <= 4;
+    return !weak && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  });
 
   useGSAP(
     () => {
@@ -36,16 +44,20 @@ export default function Hero() {
   return (
     <section id="home" ref={ref} className="hero">
       <div className="hero__bg" aria-hidden="true">
-        <LiquidEther
-          colors={FLUID}
-          mouseForce={18}
-          cursorSize={mobile ? 60 : 100}
-          resolution={mobile ? 0.25 : 0.35}
-          autoDemo
-          autoSpeed={0.4}
-          autoIntensity={2}
-          maxDevicePixelRatio={1}
-        />
+        {fluid ? (
+          <LiquidEther
+            colors={FLUID}
+            mouseForce={18}
+            cursorSize={mobile ? 70 : 100}
+            resolution={mobile ? 0.22 : 0.35}
+            autoDemo
+            autoSpeed={0.4}
+            autoIntensity={2}
+            maxDevicePixelRatio={1}
+          />
+        ) : (
+          <div className="hero__glow"><i /><i /><i /></div>
+        )}
       </div>
       <div className="hero__veil" aria-hidden="true" />
 

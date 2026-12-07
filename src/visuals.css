@@ -32,7 +32,7 @@
 .code__lines { padding: 0.6rem 0; font-family: var(--f-mono); font-size: 0.78rem; }
 .code__lines li { display: flex; gap: 1rem; padding: 2px 1rem; overflow: hidden; height: 1.9em; align-items: center; }
 .code__lines code { white-space: pre; }
-.code__ln { color: #55534c; }
+.code__ln { color: #8a877d; }
 .code__lines .is-dead { background: rgba(255, 90, 31, 0.1); }
 .code__lines .is-dead code { color: #ff8a66; text-decoration: line-through; text-decoration-color: rgba(255, 138, 102, 0.6); }
 .code__foot { border-top: 1px solid rgba(255, 255, 255, 0.07); }
@@ -102,15 +102,7 @@
 
 
 /* ───────────── Lightbox ───────────── */
-.lb { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 3vh 3vw; background: rgba(8, 8, 7, 0.82); backdrop-filter: blur(8px); animation: fade 0.25s; }
 @keyframes fade { from { opacity: 0; } }
-.lb__panel { width: min(100%, 980px); max-height: 94vh; display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: var(--ink-2); border: 1px solid var(--line-ink); }
-.lb__bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.6rem 0.6rem 0.6rem 1.2rem; border-bottom: 1px solid var(--line-ink); }
-.lb__ctrl { display: flex; align-items: center; gap: 0.3rem; }
-.lb__ctrl button { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; transition: background 0.2s; }
-.lb__ctrl button:hover { background: var(--ink-3); }
-.lb__body { overflow: auto; flex: 1; display: grid; place-items: center; }
-.lb__body img { max-width: none; transition: width 0.3s var(--ease); }
 
 /* Loops rest while their chapter is off screen. */
 .chapter:not(.is-in) .agent, .chapter:not(.is-in) .agents__wire i, .chapter:not(.is-in) .agents__log li { animation-play-state: paused; }

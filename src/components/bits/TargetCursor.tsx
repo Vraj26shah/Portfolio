@@ -205,8 +205,14 @@ const TargetCursor = ({
 
       const follow = locked ? snapK : 2200;
       const followC = locked ? snapC : 2 * Math.sqrt(2200);
-      spring(centerX, goalX, follow, followC, dt);
-      spring(centerY, goalY, follow, followC, dt);
+      if (locked || lock.x > 0.02) {
+        spring(centerX, goalX, follow, followC, dt);
+        spring(centerY, goalY, follow, followC, dt);
+      } else {
+        // Free movement tracks the mouse exactly: no trailing behind the hand.
+        centerX.x = goalX; centerX.v = 0;
+        centerY.x = goalY; centerY.v = 0;
+      }
       spring(halfW, goalW, snapK, snapC, dt);
       spring(halfH, goalH, snapK, snapC, dt);
       spring(radius, goalR, snapK, 2 * snapW, dt);

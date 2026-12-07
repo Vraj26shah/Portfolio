@@ -3,24 +3,25 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import {
-  FiArrowUpRight, FiBriefcase, FiDownload, FiFileText, FiGithub, FiGrid, FiHome, FiLinkedin, FiMail, FiMaximize2, FiSmartphone,
+  FiArrowUpRight, FiBriefcase, FiDownload, FiFileText, FiGithub, FiGrid, FiHome, FiLinkedin, FiMail, FiLayers, FiSmartphone,
 } from "react-icons/fi";
 import Hero from "./components/Hero";
-import Lightbox from "./components/Lightbox";
+import Architecture from "./components/Architecture";
+import TargetCursor from "./components/bits/TargetCursor";
 import ContactForm from "./components/ContactForm";
 import { visuals } from "./components/Visuals";
 import ClickSpark from "./components/bits/ClickSpark";
 import ScrollVelocity from "./components/bits/ScrollVelocity";
 import CountUp from "./components/bits/CountUp";
 import SpotlightCard from "./components/bits/SpotlightCard";
-import TargetCursor from "./components/bits/TargetCursor";
 import Dock from "./components/bits/Dock";
 import SkillBalls from "./components/SkillBalls";
+import FloatHeading from "./components/FloatHeading";
 import Shuffle from "./components/bits/Shuffle";
 import Magnet from "./components/bits/Magnet";
 import {
   APK_URL, archive, EMAIL, experience, papers, projects, RESUME_URL, socials, toolbox, type Project, roles } from "./data";
-import { bindDepthLayers, prefersReduced, scrollToHash, startPointerParallax } from "./motion";
+import { bindDepthLayers, prefersReduced, scrollToHash } from "./motion";
 import "./App.css";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -28,7 +29,7 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
 const open = (url: string) => window.open(url, "_blank", "noopener");
 const social = (label: string) => socials.find((s) => s.label === label)!.href;
 
-function Media({ p, onDiagram }: { p: Project; onDiagram: () => void }) {
+function Media({ p }: { p: Project }) {
   const Visual = visuals[p.id];
   if (p.phones) {
     return (
@@ -49,9 +50,6 @@ function Media({ p, onDiagram }: { p: Project; onDiagram: () => void }) {
         <div className="media__float" data-float>
           {Visual && <Visual />}
         </div>
-        {p.diagram && (
-          <button className="media__diag cursor-target" onClick={onDiagram}><FiMaximize2 /> Architecture</button>
-        )}
       </div>
     );
   }
@@ -116,13 +114,19 @@ function Bento() {
 
 export default function App() {
   const root = useRef<HTMLDivElement>(null);
-  const [diagram, setDiagram] = useState<{ src: string; title: string } | null>(null);
+  const [arch, setArch] = useState<Project | null>(null);
+  const closeArch = useCallback(() => setArch(null), []);
   const [desktop] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: fine) and (min-width: 900px)").matches);
-  const closeDiagram = useCallback(() => setDiagram(null), []);
+
+  useEffect(() => {
+    // #how-<project> opens that project's architecture directly, so a diagram can be linked to.
+    const m = location.hash.match(/^#how-(.+)$/);
+    const hit = m && projects.find((p) => p.id === m[1]);
+    if (hit) setArch(hit);
+  }, []);
 
   useEffect(() => {
     history.scrollRestoration = "manual";
-    return startPointerParallax();
   }, []);
 
   useGSAP(
@@ -132,13 +136,23 @@ export default function App() {
 
       // Stacked project cards: each one shrinks back as the next slides over it.
       const mm = gsap.matchMedia();
-      mm.add("(min-width: 900px)", () => {
+      // Phone cards are taller than the screen: each sticks once its bottom reaches the bottom of the screen,
+      // so it is read in full before the next one slides over it.
+      const setTops = () => {
+        const phone = window.innerWidth < 900;
+        gsap.utils.toArray<HTMLElement>(".pcard").forEach((card) => {
+          card.style.top = phone ? `${Math.min(64, window.innerHeight - card.offsetHeight)}px` : "";
+        });
+      };
+      setTops();
+      ScrollTrigger.addEventListener("refreshInit", setTops);
+      mm.add("(min-width: 0px)", () => {
         gsap.utils.toArray<HTMLElement>(".pstack").forEach((stack) => {
         const cards = Array.from(stack.querySelectorAll<HTMLElement>(":scope > .pcard"));
         cards.forEach((card, i) => {
           const next = cards[i + 1];
           if (next) {
-            const st = { trigger: next, start: "top bottom", end: "top top", scrub: true };
+            const st = { trigger: next, start: "top bottom", end: () => `top ${Math.max(0, parseFloat(next.style.top) || 0)}px`, scrub: true };
             gsap.to(card.querySelector(".pcard__in"), { scale: 0.94, ease: "none", scrollTrigger: st });
             gsap.to(card.querySelector(".pcard__shade"), { opacity: 0.35, ease: "none", scrollTrigger: st });
           }
@@ -155,34 +169,40 @@ export default function App() {
           const slots = gsap.utils.shuffle(Array.from(tiles).map((t) => ({ r: +t.dataset.r!, c: +t.dataset.c! })));
           tiles.forEach((t, i) =>
             gsap.fromTo(t, { xPercent: (slots[i].c - +t.dataset.c!) * 25, yPercent: (slots[i].r - +t.dataset.r!) * 20 }, {
-              xPercent: 0, yPercent: 0, ease: "power2.inOut", scrollTrigger: { trigger: card, start: "top 90%", end: "top 10%", scrub: 0.6 },
+              xPercent: 0, yPercent: 0, duration: 1.1, delay: 0.2, ease: "power3.inOut", scrollTrigger: { trigger: card, start: "top 55%", once: true },
             }));
         }
         const dead = card.querySelectorAll(".code__lines .is-dead");
         if (dead.length) {
-          const tl = gsap.timeline({ scrollTrigger: { trigger: card, start: "top 60%", end: "top top", scrub: 0.6 } });
-          tl.to(dead, { height: 0, opacity: 0, paddingTop: 0, paddingBottom: 0, stagger: 0.05 }, 0);
+          const tl = gsap.timeline({ delay: 0.3, scrollTrigger: { trigger: card, start: "top 40%", once: true } });
+          tl.to(dead, { height: 0, opacity: 0, paddingTop: 0, paddingBottom: 0, duration: 0.6, stagger: 0.12, ease: "power2.inOut" }, 0);
           card.querySelectorAll<HTMLElement>("[data-from]").forEach((n) => {
             const o = { v: +n.dataset.from! };
-            tl.to(o, { v: +n.dataset.to!, ease: "none", onUpdate: () => { n.textContent = String(Math.round(o.v)); } }, 0);
+            tl.to(o, { v: +n.dataset.to!, duration: 1.2, ease: "power2.out", onUpdate: () => { n.textContent = String(Math.round(o.v)); } }, 0);
           });
         }
       });
 
       gsap.from(".bento__card", { y: 60, duration: 0.9, stagger: 0.07, ease: "power3.out", scrollTrigger: { trigger: ".bento", start: "top 80%", once: true } });
-      // Experience: the section pins and its track runs sideways.
-      mm.add("(min-width: 900px)", () => {
-        const track = document.querySelector<HTMLElement>(".xp__track");
-        if (!track) return;
-        const dist = () => Math.max(0, track.scrollWidth - window.innerWidth);
-        const tl = gsap.timeline({ scrollTrigger: { trigger: ".xp__pin", start: "top top", end: () => "+=" + dist(), pin: true, scrub: 0.5, invalidateOnRefresh: true } });
-        tl.to(track, { x: () => -dist(), ease: "none" }, 0).fromTo(".xp__fill", { scaleX: 0 }, { scaleX: 1, ease: "none" }, 0);
+      // Experience: the sticky year follows whichever entry is in the middle of the screen.
+      const yearEl = document.querySelector<HTMLElement>(".xp__big");
+      gsap.utils.toArray<HTMLElement>(".xp__item").forEach((item) => {
+        ScrollTrigger.create({
+          trigger: item, start: "top 55%", end: "bottom 55%",
+          onToggle: (self) => {
+            item.classList.toggle("is-on", self.isActive);
+            if (self.isActive && yearEl && yearEl.textContent !== item.dataset.year) {
+              yearEl.textContent = item.dataset.year!;
+              gsap.fromTo(yearEl, { yPercent: 30, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.5, ease: "power3.out", overwrite: true });
+            }
+          },
+        });
       });
       gsap.fromTo(".resume__page", { y: 160 }, { y: -80, ease: "none", scrollTrigger: { trigger: ".resume", start: "top bottom", end: "bottom top", scrub: true } });
       gsap.fromTo(".resume__ghost", { y: 60 }, { y: -160, ease: "none", scrollTrigger: { trigger: ".resume", start: "top bottom", end: "bottom top", scrub: true } });
       gsap.fromTo(".contact__mail", { xPercent: 12 }, { xPercent: 0, ease: "none", scrollTrigger: { trigger: ".contact", start: "top bottom", end: "top 25%", scrub: true } });
       ScrollTrigger.refresh();
-      return () => mm.revert();
+      return () => { mm.revert(); ScrollTrigger.removeEventListener("refreshInit", setTops); };
     },
     { scope: root },
   );
@@ -203,7 +223,7 @@ export default function App() {
     <ClickSpark sparkColor={["#ff5a1f", "#ffb347", "#f4f1ea"]} sparkCount={10} sparkRadius={24} sparkSize={10} duration={450} shape="line">
       <div ref={root} className="site">
         <a className="skip" href="#main">Skip to content</a>
-        {desktop && <TargetCursor targetSelector="a, button, .cursor-target" cursorColor="#ffffff" spinDuration={3} showLabel={false} />}
+        {desktop && <TargetCursor targetSelector="a, button, .cursor-target" cursorColor="#ffffff" spinDuration={3} hoverDuration={0.12} showLabel={false} />}
 
         <header className="top">
           <div className="wrap top__in">
@@ -224,7 +244,7 @@ export default function App() {
           <section id="about" className="about">
             <div className="wrap">
               <p className="mono label">About</p>
-              <h2 className="h-xl">A final-year student who already runs a product 500+ students pay for.</h2>
+              <FloatHeading>A final-year student who already runs a product 500+ students pay for.</FloatHeading>
               <Bento />
             </div>
           </section>
@@ -232,7 +252,7 @@ export default function App() {
           <section id="work" className="work">
             <div className="wrap work__head">
               <p className="mono label">Work</p>
-              <h2 className="h-xl">Five projects, all shipped. Open them, install one, read the code.</h2>
+              <FloatHeading>Five projects, all shipped. Open them, install one, read the code.</FloatHeading>
             </div>
             <div className="pstack">
               {projects.map((p, i) => (
@@ -254,11 +274,12 @@ export default function App() {
                           {p.live && <a className="btn btn--tint" href={p.live} target="_blank" rel="noreferrer">{p.liveLabel} <FiArrowUpRight /></a>}
                           {p.apk && <a className="btn btn--tint" href={APK_URL} download><FiSmartphone /> Download the APK</a>}
                           <a className="btn btn--glass" href={p.github} target="_blank" rel="noreferrer"><FiGithub /> Code</a>
+                          <button className="btn btn--glass" onClick={() => setArch(p)}><FiLayers /> How it’s built</button>
                         </div>
                         {p.apk && <p className="pcard__note mono">Android 64-bit · 23 MB · v1.0.0</p>}
                       </div>
                       <div className="pcard__media">
-                        <Media p={p} onDiagram={() => p.diagram && setDiagram({ src: p.diagram, title: p.title })} />
+                        <Media p={p} />
                       </div>
                     </div>
                   </div>
@@ -284,33 +305,30 @@ export default function App() {
           </section>
 
           <section id="experience" className="xp">
-            <div className="xp__pin">
-              <div className="wrap xp__head">
+            <div className="wrap xp__grid">
+              <div className="xp__side">
                 <p className="mono label">Experience</p>
-                <h2 className="xp__title">Where I’ve worked and studied.</h2>
-                <div className="xp__bar" aria-hidden="true"><span className="xp__fill" /></div>
+                <FloatHeading className="xp__title">Where I’ve worked and studied.</FloatHeading>
+                <p className="xp__big" aria-hidden="true">{experience[0].mark}</p>
               </div>
-              <div className="xp__track">
-                {experience.map((e) => (
-                  <article key={e.org} className="xp__item" style={{ ["--tint" as string]: e.tint }}>
-                    <span className="xp__year" aria-hidden="true">{e.when.match(/\d{4}/)?.[0]}</span>
-                    <div className="xp__body">
-                      <p className="mono xp__when"><span>{e.kind}</span>{e.when}</p>
-                      <h3 className="xp__org">{e.org}</h3>
-                      <p className="xp__role">{e.role}</p>
-                      <ul className="xp__pts">{e.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
-                      <ul className="xp__tags">{e.tags.map((t) => <li key={t} className="mono">{t}</li>)}</ul>
-                    </div>
-                  </article>
+              <ol className="xp__list">
+                {experience.map((e, i) => (
+                  <li key={e.org} className={`xp__item${i === 0 ? " is-on" : ""}`} data-year={e.mark}>
+                    <p className="mono xp__when"><span>{e.kind}</span>{e.when}</p>
+                    <h3 className="xp__org">{e.org}</h3>
+                    <p className="xp__role">{e.role}</p>
+                    <ul className="xp__pts">{e.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
+                    <ul className="xp__tags">{e.tags.map((t) => <li key={t} className="mono">{t}</li>)}</ul>
+                  </li>
                 ))}
-              </div>
+              </ol>
             </div>
           </section>
 
           <section id="toolbox" className="tools">
             <div className="wrap">
               <p className="mono label">Roles and skills</p>
-              <h2 className="h-xl">Not one role. Six, with proof.</h2>
+              <FloatHeading>Not one role. Six, with proof.</FloatHeading>
               <div className="tools__grid">
                 <ol className="roles">
                   {roles.map((r, i) => (
@@ -358,7 +376,7 @@ export default function App() {
             <div className="wrap resume__grid">
               <div>
                 <p className="mono label">Résumé</p>
-                <h2 className="h-xl"><span className="h-xl__t">One page. Every number on it is real.</span></h2>
+                <FloatHeading>One page. Every number on it is real.</FloatHeading>
                 <p className="resume__p">Updated December 2026: education, skills, Inspira, ScholarStack, four projects and the hackathons, in the order a recruiter reads them.</p>
                 <div className="resume__actions">
                   <Magnet padding={60} magnetStrength={3} tilt={0}>
@@ -405,7 +423,7 @@ export default function App() {
           <Dock items={dockItems} baseItemSize={46} magnification={68} panelHeight={64} accentColor="#ff5a1f" showLabels />
         </div>
 
-        {diagram && <Lightbox src={diagram.src} title={diagram.title} onClose={closeDiagram} />}
+        {arch && <Architecture project={arch} onClose={closeArch} />}
       </div>
     </ClickSpark>
   );

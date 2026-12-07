@@ -20,6 +20,14 @@ export const navLinks = [
   { label: "Contact", href: "#contact" },
 ];
 
+export type ArchNode = { name: string; note: string };
+export type Arch = {
+  /** columns of the diagram, left to right (top to bottom on phones) */
+  stages: { label: string; nodes: ArchNode[] }[];
+  /** how one request or build moves through it, in order */
+  flow: string[];
+};
+
 export type Project = {
   id: string;
   index: string;
@@ -32,7 +40,7 @@ export type Project = {
   github: string;
   live?: string;
   liveLabel?: string;
-  diagram?: string;
+  arch: Arch;
   /** brand colours of the product itself: card ground and accent */
   ground: string;
   tint: string;
@@ -63,7 +71,33 @@ export const projects: Project[] = [
     github: "https://github.com/Vraj26shah/scholarstack",
     live: "https://scholarstack.campusnotes.workers.dev",
     liveLabel: "Open ScholarStack",
-    diagram: "/project-screenshot-scholarstack.svg",
+    arch: {
+      stages: [
+        { label: "Client", nodes: [
+          { name: "React app", note: "Batch and branch picker, catalogue, checkout" },
+          { name: "Canvas reader", note: "Reassembles scrambled tiles; no file ever reaches the device" },
+        ] },
+        { label: "Edge API", nodes: [
+          { name: "Cloudflare Workers + Hono", note: "Auth, catalogue and tile routes; CSP, HSTS, rate limits" },
+          { name: "Tile service", note: "Cuts each page into tiles, scrambles them, watermarks them per reader" },
+        ] },
+        { label: "Data", nodes: [
+          { name: "Supabase", note: "Users, purchases and the notes catalogue in Postgres" },
+          { name: "Cloudflare R2", note: "Stores page tiles, served only through the Worker" },
+        ] },
+        { label: "Payments", nodes: [
+          { name: "Razorpay", note: "Checkout, then an HMAC-SHA256 check on the server" },
+          { name: "Webhook fallback", note: "Unlocks the purchase even if the browser closes mid-payment" },
+        ] },
+      ],
+      flow: [
+        "A student picks a batch and branch and opens page one for free.",
+        "Paying goes through Razorpay; the Worker verifies the HMAC-SHA256 signature before unlocking anything.",
+        "Each page is requested as tiles: scrambled, watermarked for that reader, pulled from R2 through the Worker.",
+        "The canvas reader puts the tiles back together on screen, so there is never a file to download.",
+        "450+ Vitest and Playwright tests run in GitHub Actions on every change.",
+      ],
+    },
   },
   {
     id: "ptxlite",
@@ -83,6 +117,32 @@ export const projects: Project[] = [
     ],
     stack: ["C++17", "CMake", "GCC", "Clang", "ASan", "UBSan"],
     github: "https://github.com/Vraj26shah/ptxlite",
+    arch: {
+      stages: [
+        { label: "Front end", nodes: [
+          { name: "Lexer", note: "PTX source into tokens" },
+          { name: "Recursive-descent parser", note: "Tokens into an AST of kernels and instructions" },
+        ] },
+        { label: "Checks", nodes: [
+          { name: "Type checker", note: "Operand types, register classes, state spaces" },
+        ] },
+        { label: "Optimiser", nodes: [
+          { name: "Liveness analysis", note: "Finds values that are never read again" },
+          { name: "Dead-code + register pass", note: "Drops dead instructions and reuses freed registers" },
+        ] },
+        { label: "Proof", nodes: [
+          { name: "Simulator", note: "Runs the original and optimised kernel side by side" },
+          { name: "Differential tests", note: "300 random programs, built with ASan and UBSan" },
+        ] },
+      ],
+      flow: [
+        "A .ptx file is lexed and parsed into an AST.",
+        "The type checker rejects anything PTXAS would reject.",
+        "Liveness analysis marks dead definitions; the pass removes them and frees their registers.",
+        "Result on the test kernel: 15 instructions down to 8, 28 registers down to 15.",
+        "Every change is checked against 300 random programs on the simulator, with zero sanitizer errors.",
+      ],
+    },
   },
   {
     id: "agentforge",
@@ -105,7 +165,34 @@ export const projects: Project[] = [
     github: "https://github.com/Vraj26shah/agentforge",
     live: "https://agentforges.onrender.com/",
     liveLabel: "Open AgentForge",
-    diagram: "/project-screenshot-agentforge.svg",
+    arch: {
+      stages: [
+        { label: "Client", nodes: [
+          { name: "React dashboard", note: "Submits tasks and streams progress live" },
+        ] },
+        { label: "Server", nodes: [
+          { name: "FastAPI + WebSockets", note: "Orchestrates the agents and pushes every step to the client" },
+          { name: "RBAC", note: "Role checks on every route" },
+        ] },
+        { label: "Agents", nodes: [
+          { name: "Analyzer", note: "Breaks the task down" },
+          { name: "Executor", note: "Carries out each step" },
+          { name: "Validator", note: "Checks the output" },
+          { name: "Reporter", note: "Writes up the result" },
+        ] },
+        { label: "Models", nodes: [
+          { name: "Ollama", note: "Local model, tried first" },
+          { name: "Gemini", note: "Takes over automatically when Ollama fails" },
+        ] },
+      ],
+      flow: [
+        "A signed-in user submits a task from the React dashboard.",
+        "FastAPI checks the role, then hands the task to the Analyzer.",
+        "Analyzer, Executor, Validator and Reporter pass the work along in order, each step streamed over WebSockets.",
+        "Each agent calls Ollama first and falls back to Gemini if it is down.",
+        "The whole stack ships as Docker containers on Render.",
+      ],
+    },
   },
   {
     id: "shopsphere",
@@ -127,6 +214,33 @@ export const projects: Project[] = [
     ],
     stack: ["Flutter", "Dart", "BLoC", "Dio", "Hive", "GitHub Actions"],
     github: "https://github.com/Vraj26shah/Flutterapp",
+    arch: {
+      stages: [
+        { label: "Presentation", nodes: [
+          { name: "Flutter screens", note: "Discover, details, cart, search, light and dark" },
+          { name: "BLoC", note: "One bloc per feature turns events into states" },
+        ] },
+        { label: "Domain", nodes: [
+          { name: "Use cases", note: "Pure Dart rules, no Flutter imports" },
+          { name: "Entities", note: "Product, category, cart item" },
+        ] },
+        { label: "Data", nodes: [
+          { name: "Repositories", note: "Decide between network and cache" },
+          { name: "Dio + interceptor", note: "One token refresh at a time; others wait for it" },
+          { name: "Hive cache", note: "The app opens and browses with no network" },
+        ] },
+        { label: "Quality", nodes: [
+          { name: "GitHub Actions", note: "127 tests, 77% coverage on every push" },
+        ] },
+      ],
+      flow: [
+        "A screen sends an event to its BLoC.",
+        "The BLoC calls a use case, which asks a repository for data.",
+        "The repository serves Hive first and refreshes over Dio; broken images and dropped connections fall back gracefully.",
+        "If a token expires, the interceptor refreshes it once while other requests queue.",
+        "194 products in 24 categories; the release APK is on this page.",
+      ],
+    },
   },
   {
     id: "fathersadvice",
@@ -149,7 +263,30 @@ export const projects: Project[] = [
     github: "https://github.com/Vraj26shah/fathersadvice1",
     live: "https://fathersadvice-final.onrender.com",
     liveLabel: "Open Father’s Advice",
-    diagram: "/project-screenshot-mentorship.svg",
+    arch: {
+      stages: [
+        { label: "Students", nodes: [
+          { name: "Web app", note: "Post a doubt, book a session" },
+        ] },
+        { label: "Services", nodes: [
+          { name: "Node.js + Express", note: "Five microservices behind the app" },
+          { name: "Gemini analysis", note: "Reads each doubt and works out the topic" },
+        ] },
+        { label: "Matching", nodes: [
+          { name: "Matching algorithm", note: "Decision trees and genetic programming; published as a paper" },
+        ] },
+        { label: "Mentors", nodes: [
+          { name: "MongoDB", note: "4,800+ mentor profiles and session history" },
+          { name: "Mentor", note: "Gets the doubt and runs the session" },
+        ] },
+      ],
+      flow: [
+        "A student posts a doubt.",
+        "Gemini reads it and tags the subject and difficulty.",
+        "The matching algorithm ranks mentors on who is most likely to solve it.",
+        "The best match gets the doubt; 32,000+ sessions so far, 98% of doubts resolved.",
+      ],
+    },
   },
 ];
 
@@ -159,28 +296,24 @@ export const archive = [
     what: "Five-stage GitHub Actions pipeline, hardened EC2, Prometheus and Grafana",
     stack: "Docker · AWS · Grafana",
     href: "https://github.com/Vraj26shah/Devops-aws-",
-    diagram: "/project-screenshot-cloudlab.svg",
   },
   {
     title: "Network Traffic Analyser",
     what: "Live capture that flags ARP and MAC spoofing and charts protocols",
     stack: "Python · Scapy · Pandas",
     href: "https://github.com/Vraj26shah/NetworkAnalyzer",
-    diagram: "/project-screenshot-network.svg",
   },
   {
     title: "MediGuard",
     what: "Healthcare app with separate patient and provider flows over a REST API",
     stack: "Node.js · React · MongoDB",
     href: "https://github.com/Vraj26shah/mediguard",
-    diagram: "/project-screenshot-mediguard.svg",
   },
   {
     title: "Timetable Maker",
     what: "Browser-only FFCS timetable builder, no backend at all",
     stack: "JavaScript · Vercel",
     href: "https://ffcstimetablemaker.vercel.app",
-    diagram: "/project-screenshot-timetable.svg",
   },
 ];
 
@@ -188,6 +321,7 @@ export const experience = [
   {
     org: "Inspira Enterprise",
     kind: "Internship",
+    mark: "2026",
     ground: "#24150c",
     tint: "#ffb347",
     role: "Software Development Engineer Intern",
@@ -202,6 +336,7 @@ export const experience = [
   {
     org: "ScholarStack",
     kind: "Founder",
+    mark: "’23 →",
     ground: "#141a33",
     tint: "#7fd0e2",
     role: "Founder and full-stack developer",
@@ -216,6 +351,7 @@ export const experience = [
   {
     org: "VIT Bhopal",
     kind: "Education",
+    mark: "’23–’27",
     ground: "#1f0f0c",
     tint: "#ff7a59",
     role: "B.Tech, Computer Science",

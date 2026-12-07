@@ -9,7 +9,7 @@
   --accent: #ff5a1f;
   --accent-ink: #1a0b04;
   --on-ink: #f1ede4;
-  --on-ink-dim: rgba(241, 237, 228, 0.6);
+  --on-ink-dim: rgba(241, 237, 228, 0.74);
   --on-paper: #14130f;
   --on-paper-dim: #5c584f;
   --ok: #3ccf7a;
@@ -25,8 +25,6 @@
   --maxw: 1320px;
   --r: 14px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --px: 0;
-  --py: 0;
 
   color-scheme: dark;
   font-family: var(--f-body);
