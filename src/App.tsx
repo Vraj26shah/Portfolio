@@ -405,7 +405,7 @@ export default function App() {
               <div>
                 <p className="mono label">Résumé</p>
                 <FloatHeading>One page. Every number on it is real.</FloatHeading>
-                <p className="resume__p">Updated December 2026: education, skills, Inspira, ScholarStack, four projects and the hackathons, in the order a recruiter reads them.</p>
+                <p className="resume__p">Updated December 2026. One page: education, skills, Inspira, ScholarStack, four projects and the hackathons.</p>
                 <div className="resume__actions">
                   <Magnet padding={60} magnetStrength={3} tilt={0}>
                     <a className="btn btn--solid" href={RESUME_URL} target="_blank" rel="noreferrer">Open the PDF <FiArrowUpRight /></a>

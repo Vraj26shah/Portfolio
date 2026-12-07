@@ -17,7 +17,7 @@ export default function ContactForm() {
   // If sending fails for any reason, this opens the visitor's own mail app with everything already written.
   const mailto = `mailto:${EMAIL}?subject=${encodeURIComponent(`Portfolio message from ${name || "a visitor"}`)}&body=${encodeURIComponent(`${message}
 
-— ${name}${email ? ` (${email})` : ""}`)}`;
+${name}${email ? ` (${email})` : ""}`)}`;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,10 +62,10 @@ export default function ContactForm() {
       <div className="contact-form__done" role="status">
         <FiCheckCircle className="contact-form__done-icon" />
         <p>
-          Thanks{name ? `, ${name}` : ""} — your message is on its way.
+          Thanks{name ? `, ${name}` : ""}. Your message is on its way.
           {email && (
             <>
-              {" "}Check <strong>{email}</strong> for a confirmation — I'll reply from there soon.
+              {" "}Check <strong>{email}</strong> for a confirmation. I'll reply from there soon.
             </>
           )}
         </p>

@@ -118,7 +118,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.status(200).json({ ok: true });
   } catch (err) {
     console.error("Contact form email failed:", err);
-    res.status(502).json({ error: "Couldn't send that just now — please email me directly instead." });
+    res.status(502).json({ error: "Couldn't send that just now. Please email me directly instead." });
   }
 }
 
