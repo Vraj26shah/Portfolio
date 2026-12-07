@@ -20,13 +20,27 @@ export const navLinks = [
   { label: "Contact", href: "#contact" },
 ];
 
-export type ArchNode = { name: string; note: string };
+export type ChartIcon =
+  | "user" | "users" | "web" | "phone" | "server" | "shield" | "card" | "db" | "cut" | "canvas"
+  | "file" | "code" | "tree" | "cpu" | "check" | "key" | "search" | "zap" | "send" | "wifi" | "layers" | "box" | "swap" | "alert";
+
+/** One box in the flowchart: what happens, in words anyone follows, and the part that does it. */
+export type ChartStep = {
+  icon: ChartIcon;
+  title: string;
+  text: string;
+  tech: string;
+  /** what travels along the arrow to the next box */
+  edge?: string;
+  /** a "what if" branch off this box */
+  side?: { when: string; icon: ChartIcon; title: string; text: string };
+};
+
 export type Arch = {
-  /** columns of the diagram, left to right (top to bottom on phones) */
-  stages: { label: string; nodes: ArchNode[] }[];
-  /** how one request or build moves through it, in order */
-  /** one request, step by step; "at" names the nodes each step touches */
-  flow: { say: string; at: string[] }[];
+  intro: string;
+  steps: ChartStep[];
+  /** one line under the chart: what keeps it working */
+  note?: string;
 };
 
 export type Project = {
@@ -73,31 +87,57 @@ export const projects: Project[] = [
     live: "https://scholarstack.campusnotes.workers.dev",
     liveLabel: "Open ScholarStack",
     arch: {
-      stages: [
-        { label: "Client", nodes: [
-          { name: "React app", note: "Batch and branch picker, catalogue, checkout" },
-          { name: "Canvas reader", note: "Reassembles scrambled tiles; no file ever reaches the device" },
-        ] },
-        { label: "Edge API", nodes: [
-          { name: "Cloudflare Workers + Hono", note: "Auth, catalogue and tile routes; CSP, HSTS, rate limits" },
-          { name: "Tile service", note: "Cuts each page into tiles, scrambles them, watermarks them per reader" },
-        ] },
-        { label: "Data", nodes: [
-          { name: "Supabase", note: "Users, purchases and the notes catalogue in Postgres" },
-          { name: "Cloudflare R2", note: "Stores page tiles, served only through the Worker" },
-        ] },
-        { label: "Payments", nodes: [
-          { name: "Razorpay", note: "Checkout, then an HMAC-SHA256 check on the server" },
-          { name: "Webhook fallback", note: "Unlocks the purchase even if the browser closes mid-payment" },
-        ] },
+      intro: "From the moment a student opens the site to reading a page that cannot be downloaded.",
+      steps: [
+        {
+          icon: "user",
+          title: "A student opens the site",
+          text: "They pick their batch and branch, and read page one of any unit for free.",
+          tech: "React app",
+          edge: "picks a unit"
+        },
+        {
+          icon: "card",
+          title: "They pay for the unit",
+          text: "Checkout runs inside Razorpay, so the site never sees card details.",
+          tech: "Razorpay",
+          edge: "payment + signature"
+        },
+        {
+          icon: "shield",
+          title: "The server checks the payment",
+          text: "Nothing unlocks until the server confirms the payment really came from Razorpay.",
+          tech: "Cloudflare Worker · HMAC-SHA256",
+          edge: "purchase saved",
+          side: {
+            when: "If the browser closes mid-payment",
+            icon: "swap",
+            title: "Razorpay tells the server directly",
+            text: "A webhook unlocks the purchase anyway, so nobody pays twice."
+          }
+        },
+        {
+          icon: "db",
+          title: "The purchase is recorded",
+          text: "Who bought what is stored, so the unit stays unlocked on any device.",
+          tech: "Supabase (Postgres)",
+          edge: "asks for a page"
+        },
+        {
+          icon: "cut",
+          title: "The page is sent as scrambled tiles",
+          text: "Each page is cut into tiles, shuffled and watermarked with that student's ID, straight from storage.",
+          tech: "Worker + Cloudflare R2",
+          edge: "tiles + their order"
+        },
+        {
+          icon: "canvas",
+          title: "The reader rebuilds the page",
+          text: "The tiles are put back in order on a canvas. There is never a file to save: 0 downloads so far.",
+          tech: "Canvas reader"
+        }
       ],
-      flow: [
-        { say: "A student picks a batch and branch and opens page one for free.", at: ["React app"] },
-        { say: "Paying goes through Razorpay; the Worker verifies the HMAC-SHA256 signature before unlocking anything.", at: ["Razorpay", "Cloudflare Workers + Hono", "Webhook fallback", "Supabase"] },
-        { say: "Each page is requested as tiles: scrambled, watermarked for that reader, pulled from R2 through the Worker.", at: ["Cloudflare Workers + Hono", "Tile service", "Cloudflare R2"] },
-        { say: "The canvas reader puts the tiles back together on screen, so there is never a file to download.", at: ["Canvas reader"] },
-        { say: "450+ Vitest and Playwright tests run in GitHub Actions on every change.", at: [] },
-      ],
+      note: "450+ automated tests run in GitHub Actions on every change."
     },
   },
   {
@@ -119,30 +159,56 @@ export const projects: Project[] = [
     stack: ["C++17", "CMake", "GCC", "Clang", "ASan", "UBSan"],
     github: "https://github.com/Vraj26shah/ptxlite",
     arch: {
-      stages: [
-        { label: "Front end", nodes: [
-          { name: "Lexer", note: "PTX source into tokens" },
-          { name: "Recursive-descent parser", note: "Tokens into an AST of kernels and instructions" },
-        ] },
-        { label: "Checks", nodes: [
-          { name: "Type checker", note: "Operand types, register classes, state spaces" },
-        ] },
-        { label: "Optimiser", nodes: [
-          { name: "Liveness analysis", note: "Finds values that are never read again" },
-          { name: "Dead-code + register pass", note: "Drops dead instructions and reuses freed registers" },
-        ] },
-        { label: "Proof", nodes: [
-          { name: "Simulator", note: "Runs the original and optimised kernel side by side" },
-          { name: "Differential tests", note: "300 random programs, built with ASan and UBSan" },
-        ] },
-      ],
-      flow: [
-        { say: "A .ptx file is lexed and parsed into an AST.", at: ["Lexer", "Recursive-descent parser"] },
-        { say: "The type checker rejects anything PTXAS would reject.", at: ["Type checker"] },
-        { say: "Liveness analysis marks dead definitions; the pass removes them and frees their registers.", at: ["Liveness analysis", "Dead-code + register pass"] },
-        { say: "Result on the test kernel: 15 instructions down to 8, 28 registers down to 15.", at: ["Dead-code + register pass"] },
-        { say: "Every change is checked against 300 random programs on the simulator, with zero sanitizer errors.", at: ["Simulator", "Differential tests"] },
-      ],
+      intro: "How a GPU kernel goes in, gets checked and shrunk, and comes out proven to do the same thing.",
+      steps: [
+        {
+          icon: "file",
+          title: "A PTX kernel goes in",
+          text: "PTX is the assembly language NVIDIA GPUs run. The input is a plain .ptx text file.",
+          tech: ".ptx file",
+          edge: "source text"
+        },
+        {
+          icon: "code",
+          title: "It is split into tokens",
+          text: "Words, numbers, registers and symbols are recognised one by one.",
+          tech: "Lexer",
+          edge: "tokens"
+        },
+        {
+          icon: "tree",
+          title: "The tokens become a tree",
+          text: "The parser builds a tree of kernels and instructions that the rest of the compiler works on.",
+          tech: "Recursive-descent parser",
+          edge: "syntax tree"
+        },
+        {
+          icon: "shield",
+          title: "Mistakes are caught",
+          text: "Wrong operand types or register kinds are rejected, the way NVIDIA's own assembler would.",
+          tech: "Type checker",
+          edge: "checked tree",
+          side: {
+            when: "If the code is invalid",
+            icon: "alert",
+            title: "It stops with an error",
+            text: "Nothing broken reaches the optimiser."
+          }
+        },
+        {
+          icon: "zap",
+          title: "Wasted work is removed",
+          text: "Values that are never read again are deleted and their registers reused: 15 instructions became 8, 28 registers became 15.",
+          tech: "Liveness analysis",
+          edge: "smaller kernel"
+        },
+        {
+          icon: "check",
+          title: "The result is proven equal",
+          text: "Old and new kernels run side by side on a simulator across 300 random programs, with zero memory errors.",
+          tech: "Simulator · ASan · UBSan"
+        }
+      ]
     },
   },
   {
@@ -167,32 +233,57 @@ export const projects: Project[] = [
     live: "https://agentforges.onrender.com/",
     liveLabel: "Open AgentForge",
     arch: {
-      stages: [
-        { label: "Client", nodes: [
-          { name: "React dashboard", note: "Submits tasks and streams progress live" },
-        ] },
-        { label: "Server", nodes: [
-          { name: "FastAPI + WebSockets", note: "Orchestrates the agents and pushes every step to the client" },
-          { name: "RBAC", note: "Role checks on every route" },
-        ] },
-        { label: "Agents", nodes: [
-          { name: "Analyzer", note: "Breaks the task down" },
-          { name: "Executor", note: "Carries out each step" },
-          { name: "Validator", note: "Checks the output" },
-          { name: "Reporter", note: "Writes up the result" },
-        ] },
-        { label: "Models", nodes: [
-          { name: "Ollama", note: "Local model, tried first" },
-          { name: "Gemini", note: "Takes over automatically when Ollama fails" },
-        ] },
+      intro: "How one task travels through four AI agents, with a backup model ready if the first one fails.",
+      steps: [
+        {
+          icon: "user",
+          title: "Someone submits a task",
+          text: "They send it from the dashboard and watch the progress appear live.",
+          tech: "React dashboard",
+          edge: "task"
+        },
+        {
+          icon: "key",
+          title: "Their access is checked",
+          text: "Every route checks the person's role before any work starts.",
+          tech: "FastAPI · RBAC",
+          edge: "approved task"
+        },
+        {
+          icon: "search",
+          title: "The Analyzer plans it",
+          text: "It breaks the task into clear steps.",
+          tech: "Agent 1",
+          edge: "plan"
+        },
+        {
+          icon: "zap",
+          title: "The Executor does the work",
+          text: "It carries out each step with an AI model.",
+          tech: "Agent 2",
+          edge: "output",
+          side: {
+            when: "If the local model is down",
+            icon: "swap",
+            title: "Gemini takes over",
+            text: "Each agent tries Ollama first and switches to Gemini on its own."
+          }
+        },
+        {
+          icon: "check",
+          title: "The Validator checks it",
+          text: "It looks for mistakes before anything is reported back.",
+          tech: "Agent 3",
+          edge: "checked output"
+        },
+        {
+          icon: "send",
+          title: "The Reporter sends the result",
+          text: "The write-up streams back to the dashboard over a live connection.",
+          tech: "Agent 4 · WebSockets"
+        }
       ],
-      flow: [
-        { say: "A signed-in user submits a task from the React dashboard.", at: ["React dashboard"] },
-        { say: "FastAPI checks the role, then hands the task to the Analyzer.", at: ["FastAPI + WebSockets", "RBAC", "Analyzer"] },
-        { say: "Analyzer, Executor, Validator and Reporter pass the work along in order, each step streamed over WebSockets.", at: ["Analyzer", "Executor", "Validator", "Reporter", "FastAPI + WebSockets"] },
-        { say: "Each agent calls Ollama first and falls back to Gemini if it is down.", at: ["Ollama", "Gemini"] },
-        { say: "The whole stack ships as Docker containers on Render.", at: [] },
-      ],
+      note: "Everything runs as Docker containers on Render."
     },
   },
   {
@@ -216,31 +307,57 @@ export const projects: Project[] = [
     stack: ["Flutter", "Dart", "BLoC", "Dio", "Hive", "GitHub Actions"],
     github: "https://github.com/Vraj26shah/Flutterapp",
     arch: {
-      stages: [
-        { label: "Presentation", nodes: [
-          { name: "Flutter screens", note: "Discover, details, cart, search, light and dark" },
-          { name: "BLoC", note: "One bloc per feature turns events into states" },
-        ] },
-        { label: "Domain", nodes: [
-          { name: "Use cases", note: "Pure Dart rules, no Flutter imports" },
-          { name: "Entities", note: "Product, category, cart item" },
-        ] },
-        { label: "Data", nodes: [
-          { name: "Repositories", note: "Decide between network and cache" },
-          { name: "Dio + interceptor", note: "One token refresh at a time; others wait for it" },
-          { name: "Hive cache", note: "The app opens and browses with no network" },
-        ] },
-        { label: "Quality", nodes: [
-          { name: "GitHub Actions", note: "127 tests, 77% coverage on every push" },
-        ] },
+      intro: "What happens inside the app when you open a product, with or without internet.",
+      steps: [
+        {
+          icon: "phone",
+          title: "You tap a product",
+          text: "The screen turns that tap into an event.",
+          tech: "Flutter screen",
+          edge: "event"
+        },
+        {
+          icon: "layers",
+          title: "The screen's controller reacts",
+          text: "Each feature has one controller that turns events into what the screen should show.",
+          tech: "BLoC",
+          edge: "request"
+        },
+        {
+          icon: "box",
+          title: "The app's rules decide",
+          text: "Plain business logic, kept apart from the UI so it is easy to test.",
+          tech: "Use case · Clean Architecture",
+          edge: "get product"
+        },
+        {
+          icon: "db",
+          title: "Saved data shows instantly",
+          text: "Products are cached on the phone, so the app opens and browses with no network.",
+          tech: "Hive cache",
+          edge: "then refresh"
+        },
+        {
+          icon: "wifi",
+          title: "Fresh data comes from the internet",
+          text: "If the login token has expired, it is refreshed once while other requests wait.",
+          tech: "Dio + interceptor",
+          edge: "new data",
+          side: {
+            when: "If the connection drops or an image fails",
+            icon: "alert",
+            title: "The app keeps working",
+            text: "Cached data stays on screen and broken images show a placeholder."
+          }
+        },
+        {
+          icon: "check",
+          title: "The screen updates",
+          text: "194 products in 24 categories, in light and dark mode.",
+          tech: "BLoC → Flutter"
+        }
       ],
-      flow: [
-        { say: "A screen sends an event to its BLoC.", at: ["Flutter screens", "BLoC"] },
-        { say: "The BLoC calls a use case, which asks a repository for data.", at: ["BLoC", "Use cases", "Repositories"] },
-        { say: "The repository serves Hive first and refreshes over Dio; broken images and dropped connections fall back gracefully.", at: ["Repositories", "Hive cache", "Dio + interceptor"] },
-        { say: "If a token expires, the interceptor refreshes it once while other requests queue.", at: ["Dio + interceptor"] },
-        { say: "194 products in 24 categories; the release APK is on this page.", at: ["Entities"] },
-      ],
+      note: "127 tests with 77% coverage run in GitHub Actions on every push."
     },
   },
   {
@@ -265,28 +382,43 @@ export const projects: Project[] = [
     live: "https://fathersadvice-final.onrender.com",
     liveLabel: "Open Father’s Advice",
     arch: {
-      stages: [
-        { label: "Students", nodes: [
-          { name: "Web app", note: "Post a doubt, book a session" },
-        ] },
-        { label: "Services", nodes: [
-          { name: "Node.js + Express", note: "Five microservices behind the app" },
-          { name: "Gemini analysis", note: "Reads each doubt and works out the topic" },
-        ] },
-        { label: "Matching", nodes: [
-          { name: "Matching algorithm", note: "Decision trees and genetic programming; published as a paper" },
-        ] },
-        { label: "Mentors", nodes: [
-          { name: "MongoDB", note: "4,800+ mentor profiles and session history" },
-          { name: "Mentor", note: "Gets the doubt and runs the session" },
-        ] },
-      ],
-      flow: [
-        { say: "A student posts a doubt.", at: ["Web app"] },
-        { say: "Gemini reads it and tags the subject and difficulty.", at: ["Node.js + Express", "Gemini analysis"] },
-        { say: "The matching algorithm ranks mentors on who is most likely to solve it.", at: ["Matching algorithm", "MongoDB"] },
-        { say: "The best match gets the doubt; 32,000+ sessions so far, 98% of doubts resolved.", at: ["Mentor"] },
-      ],
+      intro: "How a student's question finds the mentor most likely to answer it.",
+      steps: [
+        {
+          icon: "user",
+          title: "A student posts a doubt",
+          text: "For example: why does my recursive DFS overflow the stack?",
+          tech: "Web app",
+          edge: "doubt text"
+        },
+        {
+          icon: "server",
+          title: "The platform receives it",
+          text: "It lands in one of five small services that share the work behind the app.",
+          tech: "Node.js + Express",
+          edge: "doubt"
+        },
+        {
+          icon: "cpu",
+          title: "AI works out what it is about",
+          text: "Gemini reads the doubt and tags its topic and difficulty.",
+          tech: "Gemini API",
+          edge: "topic + difficulty"
+        },
+        {
+          icon: "users",
+          title: "Mentors are ranked",
+          text: "My matching algorithm scores 4,800+ mentors on who is most likely to solve it. The method is a peer-reviewed paper.",
+          tech: "Matching algorithm · MongoDB",
+          edge: "best match"
+        },
+        {
+          icon: "send",
+          title: "The best mentor takes it",
+          text: "They run the session: 32,000+ sessions so far, with 98% of doubts resolved.",
+          tech: "Mentor"
+        }
+      ]
     },
   },
 ];

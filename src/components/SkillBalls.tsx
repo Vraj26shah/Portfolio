@@ -80,10 +80,9 @@ export default function SkillBalls() {
       W = rect.width; H = rect.height;
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      R = W < 560 ? 27 : W < 1000 ? 36 : 44;
-      // Fit: never more balls than the pit can hold.
-      const area = (W * H * 0.62) / (Math.PI * R * R);
-      if (area < items.length) R = Math.max(20, Math.floor(R * Math.sqrt(area / items.length)));
+      // Size from the pit's area: all the balls together cover about a third of it, so they settle in
+      // the lower part and leave the heading above them readable.
+      R = Math.round(Math.min(W < 560 ? 30 : 42, Math.max(18, Math.sqrt((W * H * 0.34) / (Math.PI * items.length)))));
     };
 
     // Balls are released one after another from just above the pit, at random spots, with a little
