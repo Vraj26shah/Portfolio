@@ -1,4 +1,5 @@
-import { defineConfig, loadEnv, type Plugin } from "vite";
+import { readFileSync } from "node:fs";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
 /**
@@ -10,8 +11,16 @@ function localApi(): Plugin {
     name: "local-api",
     apply: "serve",
     configureServer(server) {
-      Object.assign(process.env, loadEnv("development", process.cwd(), ""));
       server.middlewares.use("/api/contact", async (req, res) => {
+        // re-read .env on every request, so a changed password works without a restart
+        try {
+          for (const line of readFileSync(".env", "utf8").split(/\r?\n/)) {
+            const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+            if (m) process.env[m[1]] = m[2];
+          }
+        } catch {
+          /* no .env: the function reports that mail isn't configured */
+        }
         let raw = "";
         for await (const chunk of req) raw += chunk;
         let body: unknown = {};

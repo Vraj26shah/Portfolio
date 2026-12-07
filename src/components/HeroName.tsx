@@ -1,140 +1,242 @@
 import { useEffect, useRef } from "react";
 
 const WORDS = ["VRAJ", "SHAH"];
+const CREAM = "#f4f1ea", ACCENT = "#ff5a1f", HOT_CREAM = "#ffb347", HOT_ACCENT = "#ffe1a8";
 
 /**
- * The name, with an x-ray lens: a lens follows the pointer (or a finger dragged across the name,
- * or an automatic sweep now and then) and shows the letters as wireframe over a blueprint grid.
- * Letters near the lens stretch up and lean toward it.
+ * The name as a field of particles, like an LED matrix that compiles itself:
+ * - on load the particles fly in and assemble the letters left to right,
+ * - the pointer (or a finger) pushes them apart like sand and they glow hot, then spring back,
+ * - a click or tap sends a shockwave through them,
+ * - every few seconds a ripple rolls through, so it is never static.
  *
- * Built to stay cheap: the lens is a circle moved with transforms while its copy of the name moves
- * the opposite way (no clip-path or mask repaint), letter positions are measured only on resize,
- * and the loop sleeps once everything settles or the hero leaves the screen.
+ * The real text stays in the DOM (hidden once the canvas is drawn) for layout, screen readers and
+ * search. One canvas, typed arrays, batched drawing; the loop stops once everything has settled
+ * or the hero is off screen.
  */
 export default function HeroName() {
   const ref = useRef<HTMLHeadingElement>(null);
+  const cvRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const h1 = ref.current!;
+    const h1 = ref.current!, canvas = cvRef.current!;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const lens = h1.querySelector<HTMLElement>(".hn__lens")!;
-    const inner = h1.querySelector<HTMLElement>(".hn__lensin")!;
-    const base = Array.from(h1.querySelectorAll<HTMLElement>(".hn__base .hn__g"));
-    const xray = Array.from(h1.querySelectorAll<HTMLElement>(".hn__lensin .hn__g"));
-    const cells = Array.from(h1.querySelectorAll<HTMLElement>(".hn__base .hn__c"));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
 
-    let W = 0, H = 0, D = 0;
-    let centers: { x: number; y: number }[] = [];
-    const measure = () => {
-      W = h1.offsetWidth; H = h1.offsetHeight;
-      D = Math.round(Math.min(Math.max(W * 0.17, 150), 280) * (W < 600 ? 1.5 : 1));
-      inner.style.width = `${W}px`; inner.style.height = `${H}px`;
-      lens.style.width = lens.style.height = `${D}px`;
+    const cells = Array.from(h1.querySelectorAll<HTMLElement>(".hn__c"));
+    let dpr = 1, PAD = 0, W = 0, H = 0, STEP = 4, SIZE = 3;
+    let N = 0;
+    let hx = new Float32Array(0), hy = hx, x = hx, y = hx, vx = hx, vy = hx, heat = hx, wait = hx;
+    let tone = new Uint8Array(0);
+    let raf = 0, visible = true, last = 0, alive = true;
+    // pointer in screen coordinates; turned into canvas coordinates once per frame
+    const ptr = { x: -1e4, y: -1e4, cx: 0, cy: 0, on: false, t: 0 };
+    let wave = -1; // x position of the idle ripple, -1 when none
+
+    // Sample the letters, at the exact boxes the DOM text occupies, into particle home positions.
+    const build = (intro: boolean) => {
+      const mobile = window.innerWidth < 900;
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      PAD = mobile ? 36 : 70;
       const r0 = h1.getBoundingClientRect();
-      centers = cells.map((c) => { const r = c.getBoundingClientRect(); return { x: r.left - r0.left + r.width / 2, y: r.top - r0.top + r.height / 2 }; });
+      if (r0.width < 10) return false;
+      W = Math.ceil(r0.width + PAD * 2); H = Math.ceil(r0.height + PAD * 2);
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
+      canvas.style.left = canvas.style.top = `${-PAD}px`;
+
+      const fs = parseFloat(getComputedStyle(h1).fontSize);
+      STEP = Math.max(3, Math.round(fs / (mobile ? 30 : 42)));
+      SIZE = STEP * 0.8;
+
+      const off = document.createElement("canvas");
+      off.width = W; off.height = H;
+      const o = off.getContext("2d", { willReadFrequently: true })!;
+      o.font = `1000 ${fs}px "Roboto Flex", "Arial Black", sans-serif`;
+      (o as CanvasRenderingContext2D & { fontStretch?: string }).fontStretch = "ultra-expanded";
+      o.textBaseline = "alphabetic";
+      const lastWord = h1.querySelectorAll(".hn__w")[1];
+      cells.forEach((c) => {
+        const r = c.getBoundingClientRect();
+        const ch = c.textContent ?? "";
+        const m = o.measureText(ch);
+        const inkW = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+        const asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent;
+        const sx = Math.min(1.5, Math.max(0.6, (r.width * 0.96) / (inkW || 1)));
+        const cx = r.left - r0.left + PAD + r.width / 2, cy = r.top - r0.top + PAD + r.height / 2;
+        o.save();
+        o.translate(cx, cy + (asc - desc) / 2);
+        o.scale(sx, 1);
+        o.fillStyle = lastWord?.contains(c) ? "#00ff00" : "#ff0000";
+        o.fillText(ch, -(m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2, 0);
+        o.restore();
+      });
+      const data = o.getImageData(0, 0, W, H).data;
+      const px: number[] = [], py: number[] = [], pt: number[] = [];
+      for (let j = Math.floor(STEP / 2); j < H; j += STEP) {
+        for (let i = Math.floor(STEP / 2); i < W; i += STEP) {
+          const k = (j * W + i) * 4;
+          if (data[k + 3] > 140) { px.push(i); py.push(j); pt.push(data[k + 1] > data[k] ? 1 : 0); }
+        }
+      }
+      N = px.length;
+      hx = Float32Array.from(px); hy = Float32Array.from(py); tone = Uint8Array.from(pt);
+      x = new Float32Array(N); y = new Float32Array(N); vx = new Float32Array(N); vy = new Float32Array(N);
+      heat = new Float32Array(N); wait = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        if (intro) {
+          // scattered, then released left to right: the name "compiles" across the screen
+          const a = Math.random() * Math.PI * 2, d = 0.25 + Math.random() * 0.6;
+          x[i] = hx[i] + Math.cos(a) * W * d * 0.5;
+          y[i] = hy[i] + Math.sin(a) * H * d;
+          wait[i] = (hx[i] / W) * 0.75 + Math.random() * 0.25;
+          heat[i] = 1;
+        } else { x[i] = hx[i]; y[i] = hy[i]; }
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      h1.classList.add("hn--live");
+      return true;
     };
 
-    // goal = where the lens wants to be; cur = where it is (eased); on = lens strength 0..1
-    const goal = { x: 0, y: 0, on: 0 }, cur = { x: 0, y: 0, on: 0 };
-    const amt = base.map(() => 0);
-    let raf = 0, visible = true, lastReal = -1e9, sweepT = -1;
+    const draw = () => {
+      ctx.clearRect(0, 0, W, H);
+      // four colour buckets, one fill each
+      for (let pass = 0; pass < 4; pass++) {
+        const t = pass & 1, hot = pass >> 1;
+        ctx.fillStyle = hot ? (t ? HOT_ACCENT : HOT_CREAM) : (t ? ACCENT : CREAM);
+        ctx.beginPath();
+        for (let i = 0; i < N; i++) {
+          if (tone[i] !== t || (heat[i] > 0.35 ? 1 : 0) !== hot) continue;
+          const s = SIZE * (1 + heat[i] * 0.5);
+          ctx.rect(x[i] - s / 2, y[i] - s / 2, s, s);
+        }
+        ctx.fill();
+      }
+    };
 
     const frame = (now: number) => {
       raf = 0;
-      if (sweepT >= 0) {
-        // automatic pass: left to right across the name, drifting through both lines
-        const t = (now - sweepT) / 2600;
-        if (t >= 1) { sweepT = -1; goal.on = 0; }
-        else {
-          const e = t * t * (3 - 2 * t);
-          goal.x = -D * 0.3 + e * (W + D * 0.6);
-          goal.y = H / 2 + Math.sin(t * Math.PI * 2) * H * 0.22;
-          goal.on = Math.sin(Math.PI * Math.min(1, t * 1.15));
+      if (!alive) return;
+      const dt = Math.min(2.5, last ? (now - last) / 16.67 : 1);
+      last = now;
+      const R = Math.max(70, STEP * 24), R2 = R * R;
+      if (ptr.on) { const r = canvas.getBoundingClientRect(); ptr.x = ptr.cx - r.left; ptr.y = ptr.cy - r.top; }
+      const pointerLive = ptr.on && now - ptr.t < 1200;
+      if (wave >= 0) { wave += dt * W / 80; if (wave > W + 60) wave = -1; }
+      let moving = false;
+      for (let i = 0; i < N; i++) {
+        if (wait[i] > 0) { wait[i] -= dt / 60; moving = true; continue; }
+        let ax = (hx[i] - x[i]) * 0.05, ay = (hy[i] - y[i]) * 0.05;
+        if (pointerLive) {
+          const dx = x[i] - ptr.x, dy = y[i] - ptr.y, d2 = dx * dx + dy * dy;
+          if (d2 < R2) {
+            const d = Math.sqrt(d2) || 1, f = 1 - d / R;
+            ax += (dx / d) * f * f * 9; ay += (dy / d) * f * f * 9;
+            if (f > heat[i]) heat[i] = f;
+          }
         }
+        if (wave >= 0) {
+          const w = 1 - Math.abs(x[i] - wave) / 36;
+          if (w > 0) { ay -= w * 0.45; if (w * 0.5 > heat[i]) heat[i] = w * 0.5; }
+        }
+        vx[i] = (vx[i] + ax * dt) * Math.pow(0.86, dt);
+        vy[i] = (vy[i] + ay * dt) * Math.pow(0.86, dt);
+        x[i] += vx[i] * dt; y[i] += vy[i] * dt;
+        heat[i] *= Math.pow(0.95, dt);
+        if (heat[i] < 0.01) heat[i] = 0;
+        if (!moving && (Math.abs(vx[i]) > 0.02 || Math.abs(vy[i]) > 0.02 || Math.abs(hx[i] - x[i]) > 0.15 || Math.abs(hy[i] - y[i]) > 0.15 || heat[i] > 0)) moving = true;
       }
-      const k = cur.on < 0.02 && goal.on > 0 ? 1 : 0.2; // appear where the pointer is, then follow softly
-      cur.x += (goal.x - cur.x) * k; cur.y += (goal.y - cur.y) * k;
-      cur.on += (goal.on - cur.on) * 0.14;
-      if (Math.abs(goal.on - cur.on) < 0.002) cur.on = goal.on;
-
-      const lx = cur.x - D / 2, ly = cur.y - D / 2;
-      lens.style.transform = `translate3d(${lx}px, ${ly}px, 0)`;
-      lens.style.opacity = String(cur.on);
-      inner.style.transform = `translate3d(${-lx}px, ${-ly}px, 0)`;
-
-      let busy = Math.abs(goal.x - cur.x) > 0.3 || Math.abs(goal.y - cur.y) > 0.3 || cur.on !== goal.on || sweepT >= 0;
-      for (let i = 0; i < base.length; i++) {
-        const c = centers[i];
-        const dx = cur.x - c.x, dy = cur.y - c.y;
-        const reach = D * 0.95;
-        const p = cur.on * Math.max(0, 1 - Math.hypot(dx, dy * 1.3) / reach);
-        const target = p * p * (3 - 2 * p);
-        amt[i] += (target - amt[i]) * 0.18;
-        if (Math.abs(target - amt[i]) > 0.002) busy = true; else amt[i] = target;
-        const lean = Math.max(-1, Math.min(1, dx / reach));
-        const tf = amt[i] > 0.001 ? `scale(${1 + amt[i] * 0.06}, ${1 + amt[i] * 0.3}) skewX(${-lean * amt[i] * 9}deg)` : "";
-        base[i].style.transform = tf;
-        xray[i].style.transform = tf;
-      }
-      if (busy && visible) raf = requestAnimationFrame(frame);
+      draw();
+      if ((moving || pointerLive || wave >= 0) && visible) raf = requestAnimationFrame(frame);
+      else last = 0;
     };
-    const wake = () => { if (!raf && visible) raf = requestAnimationFrame(frame); };
+    const wake = () => { if (!raf && visible && alive) raf = requestAnimationFrame(frame); };
 
-    const point = (e: PointerEvent) => {
-      const r = h1.getBoundingClientRect();
-      const x = e.clientX - r.left, y = e.clientY - r.top;
-      const near = x > -D * 0.4 && x < W + D * 0.4 && y > -D * 0.4 && y < H + D * 0.4;
-      goal.x = x; goal.y = y; goal.on = near ? 1 : 0;
-      if (near) { lastReal = performance.now(); sweepT = -1; }
+    const locate = (cx: number, cy: number) => {
+      ptr.cx = cx; ptr.cy = cy; ptr.on = true; ptr.t = performance.now();
       wake();
     };
-    const leave = () => { goal.on = 0; wake(); };
-    const sweep = () => {
-      if (!visible || document.hidden || performance.now() - lastReal < 6000 || sweepT >= 0) return;
-      sweepT = performance.now(); cur.x = goal.x = -D * 0.3; cur.y = goal.y = H / 2; wake();
+    const shock = (cx: number, cy: number) => {
+      const r = canvas.getBoundingClientRect();
+      const sx = cx - r.left, sy = cy - r.top;
+      if (sx < 0 || sy < 0 || sx > W || sy > H) return;
+      const R = Math.max(140, STEP * 50);
+      for (let i = 0; i < N; i++) {
+        const dx = x[i] - sx, dy = y[i] - sy, d = Math.hypot(dx, dy) || 1;
+        if (d > R) continue;
+        const f = (1 - d / R) * 22;
+        vx[i] += (dx / d) * f + (Math.random() - 0.5) * 4;
+        vy[i] += (dy / d) * f + (Math.random() - 0.5) * 4;
+        heat[i] = 1;
+      }
+      wake();
     };
-
-    measure();
-    const ro = new ResizeObserver(() => { measure(); wake(); });
-    ro.observe(h1);
-    document.fonts?.ready.then(measure);
     const hero = h1.closest("section") ?? h1;
-    hero.addEventListener("pointermove", point);
-    hero.addEventListener("pointerdown", point);
-    hero.addEventListener("pointerleave", leave);
-    hero.addEventListener("pointercancel", leave);
+    const onMove = (e: PointerEvent) => { if (e.pointerType === "mouse") locate(e.clientX, e.clientY); };
+    const onDown = (e: PointerEvent) => shock(e.clientX, e.clientY);
+    const onLeave = () => { ptr.on = false; wake(); };
+    const onTouch = (e: TouchEvent) => { const t = e.touches[0]; if (t) locate(t.clientX, t.clientY); };
+    const onTouchEnd = () => { ptr.on = false; };
+    hero.addEventListener("pointermove", onMove);
+    hero.addEventListener("pointerdown", onDown);
+    hero.addEventListener("pointerleave", onLeave);
+    hero.addEventListener("touchstart", onTouch, { passive: true });
+    hero.addEventListener("touchmove", onTouch, { passive: true });
+    hero.addEventListener("touchend", onTouchEnd, { passive: true });
+
+    const ripple = () => {
+      if (!visible || document.hidden || performance.now() - ptr.t < 4000 || wave >= 0) return;
+      wave = 0; wake();
+    };
+    const every = window.setInterval(ripple, 6500);
+
+    let built = false;
+    const start = () => {
+      if (!alive || built) return;
+      built = build(true);
+      if (built) wake();
+    };
+    // wait for the display font, so the particles take the real letter shapes
+    const fontReady = document.fonts?.load(`1000 100px "Roboto Flex"`).catch(() => undefined) ?? Promise.resolve();
+    Promise.race([fontReady, new Promise((r) => setTimeout(r, 2500))]).then(() => requestAnimationFrame(start));
+
+    let lastW = window.innerWidth, rt = 0;
+    const onResize = () => {
+      if (Math.abs(window.innerWidth - lastW) < 2) return; // ignore phone toolbar height changes
+      lastW = window.innerWidth;
+      clearTimeout(rt);
+      rt = window.setTimeout(() => { if (built) { build(false); draw(); } }, 200);
+    };
+    window.addEventListener("resize", onResize);
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); });
     io.observe(h1);
-    const first = window.setTimeout(sweep, 1500);
-    const every = window.setInterval(sweep, 9000);
 
     return () => {
-      cancelAnimationFrame(raf); clearTimeout(first); clearInterval(every);
-      ro.disconnect(); io.disconnect();
-      hero.removeEventListener("pointermove", point);
-      hero.removeEventListener("pointerdown", point);
-      hero.removeEventListener("pointerleave", leave);
-      hero.removeEventListener("pointercancel", leave);
+      alive = false;
+      cancelAnimationFrame(raf); clearInterval(every); clearTimeout(rt);
+      io.disconnect();
+      window.removeEventListener("resize", onResize);
+      hero.removeEventListener("pointermove", onMove);
+      hero.removeEventListener("pointerdown", onDown);
+      hero.removeEventListener("pointerleave", onLeave);
+      hero.removeEventListener("touchstart", onTouch);
+      hero.removeEventListener("touchmove", onTouch);
+      hero.removeEventListener("touchend", onTouchEnd);
+      h1.classList.remove("hn--live");
     };
   }, []);
 
-  let k = 0;
-  const letters = (xray: boolean) =>
-    WORDS.map((w) => (
-      <span key={w} className="hn__w">
-        {Array.from(w).map((ch, i) => {
-          const idx = xray ? i : k++;
-          return <span key={i} className="hn__c" style={{ ["--k" as string]: idx }}><span className="hn__g">{ch}</span></span>;
-        })}
-      </span>
-    ));
-
   return (
     <h1 ref={ref} className="hero__name hn" aria-label="Vraj Shah">
-      <span className="hn__row hn__base" aria-hidden="true">{letters(false)}</span>
-      <span className="hn__lens" aria-hidden="true">
-        <span className="hn__row hn__lensin">{letters(true)}</span>
+      <span className="hn__row" aria-hidden="true">
+        {WORDS.map((w) => (
+          <span key={w} className="hn__w">
+            {Array.from(w).map((ch, i) => <span key={i} className="hn__c">{ch}</span>)}
+          </span>
+        ))}
       </span>
+      <canvas ref={cvRef} className="hn__cv" aria-hidden="true" />
     </h1>
   );
 }
