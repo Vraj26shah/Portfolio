@@ -21,7 +21,7 @@
   --f-hand: "Caveat", cursive;
 
   --gutter: clamp(20px, 4vw, 56px);
-  --maxw: 1320PX; /* upper-case PX: kept in real pixels by the px-to-rem step, so the page width does not shrink with the 80% scale */
+  --maxw: 1320px;
   --r: 14px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 

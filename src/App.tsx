@@ -125,6 +125,9 @@ function Bento() {
   );
 }
 
+// Desktop runs at an 80% scale (see index.css); sizes set in script follow it too.
+const UI_SCALE = typeof window !== "undefined" && window.matchMedia("(min-width: 900px)").matches ? 0.8 : 1;
+
 export default function App() {
   const root = useRef<HTMLDivElement>(null);
   const [arch, setArch] = useState<Project | null>(null);
@@ -445,7 +448,7 @@ export default function App() {
         </footer>
 
         <div className="dock-host">
-          <Dock items={dockItems} baseItemSize={46} magnification={68} panelHeight={64} accentColor="#ff5a1f" showLabels />
+          <Dock items={dockItems} baseItemSize={Math.round(46 * UI_SCALE)} magnification={Math.round(68 * UI_SCALE)} panelHeight={Math.round(64 * UI_SCALE)} accentColor="#ff5a1f" showLabels />
         </div>
 
         {arch && <Architecture project={arch} onClose={closeArch} />}

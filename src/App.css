@@ -579,3 +579,14 @@ main { overflow-x: clip; }
 .browser { max-width: 100%; }
 .browser__bar span { flex: 1 1 0; width: 0; }
 @media (max-width: 899px) { .pcard__media > .media { width: 100%; } }
+
+/* One set of edges: the header, the hero frame and the project cards all share the cards' width
+   (centred, never past the gutter), so nothing sits in a narrower or wider column than its neighbour. */
+.wrap, .top__in { max-width: calc(var(--maxw) + 80px + var(--gutter) * 2); }
+@media (min-width: 900px) {
+  .hero__bg, .hero__veil { left: max(var(--gutter), (100% - var(--maxw) - 80px) / 2); right: max(var(--gutter), (100% - var(--maxw) - 80px) / 2); }
+}
+/* the name never runs past the hero frame */
+@media (min-width: 900px) {
+  .hero__name { font-size: clamp(4.2rem, min(12vw, 21svh, (var(--maxw) + 80px) * 0.127), 13.5rem); }
+}
