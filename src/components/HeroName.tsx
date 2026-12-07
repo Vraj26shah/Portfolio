@@ -5,7 +5,7 @@ const CREAM = "#f4f1ea", ACCENT = "#ff5a1f", HOT_CREAM = "#ffb347", HOT_ACCENT =
 
 /**
  * The name as a field of particles, like an LED matrix that compiles itself:
- * - on load the particles fly in and assemble the letters left to right,
+ * - it starts as the finished name, at its normal size, so it reads from the first frame,
  * - the pointer (or a finger) pushes them apart like sand and they glow hot, then spring back,
  * - a click or tap sends a shockwave through them,
  * - every few seconds a ripple rolls through, so it is never static.
@@ -194,8 +194,9 @@ export default function HeroName() {
     let built = false;
     const start = () => {
       if (!alive || built) return;
-      built = build(true);
-      if (built) wake();
+      // start assembled, exactly where the text already is: the name is readable from the first frame
+      built = build(false);
+      if (built) draw();
     };
     // wait for the display font, so the particles take the real letter shapes
     const fontReady = document.fonts?.load(`1000 100px "Roboto Flex"`).catch(() => undefined) ?? Promise.resolve();

@@ -485,12 +485,10 @@ main { overflow-x: clip; }
 .hn__w { display: inline-flex; white-space: nowrap; }
 .hn__w:last-child { color: var(--accent); }
 .hn__c { display: inline-block; }
-.hn:not(.hn--live) .hn__row { animation: hn-fallback 0.5s 2.8s both; }
 .hn--live .hn__row { visibility: hidden; }
-@keyframes hn-fallback { from { opacity: 0; } }
 .hn__cv { position: absolute; pointer-events: none; }
 @media (max-width: 899px) { .hn__row { flex-direction: column; align-items: center; gap: 0; } }
-@media (prefers-reduced-motion: reduce) { .hn:not(.hn--live) .hn__row { animation: none; } .hn__cv { display: none; } }
+@media (prefers-reduced-motion: reduce) { .hn__cv { display: none; } }
 
 /* How it's built, chart polish: blueprint board, stage badges, travelling pulse, step highlights. */
 .arch__board { position: relative; margin-top: clamp(1.4rem, 3.5vh, 2.4rem); padding: clamp(1rem, 2.2vw, 1.8rem); border-radius: 22px;
@@ -524,3 +522,19 @@ main { overflow-x: clip; }
 }
 @media (prefers-reduced-motion: reduce) { .arch__link em { animation: none; } }
 @media (max-width: 899px) { .arch__link { left: calc(0.875rem - 1px); } }
+
+/* Short desktop screens (laptops at 125-150% scaling, 1366x768, 1280x720): display type is capped
+   by height as well as width, so each section's first view shows its heading and its content. */
+@media (min-width: 900px) {
+  .hero__name { font-size: clamp(4.2rem, min(12vw, 21svh), 13.5rem); }
+  .h-xl { font-size: clamp(2.3rem, min(5.2vw, 10svh), 5.2rem); }
+  .contact__h { font-size: clamp(3.6rem, min(14vw, 25svh), 14rem); }
+  .pcard__title { font-size: clamp(2.8rem, min(5.4vw, 11svh), 5.4rem); }
+  .xp__title { font-size: clamp(2.4rem, min(4.4vw, 9svh), 4.2rem); }
+  .xp__big { font-size: clamp(4rem, min(8.5vw, 17svh), 8rem); }
+}
+@media (min-width: 900px) and (max-height: 760px) {
+  .hero__inner { padding-top: 96px; padding-bottom: 120px; }
+}
+/* the letter roll clips only vertically, so wide letters (the S in LET'S) keep their right edge */
+.roll__c { overflow: visible; overflow-y: clip; }
