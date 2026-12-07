@@ -145,46 +145,6 @@ export function AgentsVisual() {
   );
 }
 
-export function PhoneVisual() {
-  const items = [
-    { n: "Essence Mascara", c: "beauty", p: "9.99", h: 18 },
-    { n: "CK One", c: "fragrances", p: "49.99", h: 200 },
-    { n: "Wooden Bathroom Sink", c: "furniture", p: "799.99", h: 32 },
-    { n: "Apple AirPods Max", c: "mobile-accessories", p: "549.99", h: 210 },
-    { n: "Fish Steak", c: "groceries", p: "14.99", h: 12 },
-    { n: "Red Lipstick", c: "beauty", p: "12.99", h: 350 },
-  ];
-  return (
-    <div className="vis vis--phone">
-      <div className="phone">
-        <div className="phone__notch" />
-        <div className="phone__head">
-          <strong>ShopSphere</strong>
-          <span className="phone__off">offline · cached</span>
-        </div>
-        <div className="phone__chips">
-          <span className="is-on">All 194</span><span>beauty</span><span>furniture</span><span>groceries</span>
-        </div>
-        <div className="phone__grid">
-          {items.map((it) => (
-            <div key={it.n} className="pcard">
-              <div className="pcard__img" style={{ ["--h" as string]: it.h }} />
-              <span className="pcard__c">{it.c}</span>
-              <strong>{it.n}</strong>
-              <span>${it.p}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="phone__ci">
-        <span className="ok-text">✓ 127 tests</span>
-        <span>coverage 77%</span>
-        <span>token refresh: 1 in flight</span>
-      </div>
-    </div>
-  );
-}
-
 export function MatchVisual() {
   return (
     <div className="vis vis--match">
@@ -218,10 +178,9 @@ export function MatchVisual() {
   );
 }
 
-export const visuals: Record<string, () => JSX.Element> = {
+export const visuals: Partial<Record<string, () => JSX.Element>> = {
   scholarstack: ReaderVisual,
   ptxlite: PtxVisual,
   agentforge: AgentsVisual,
-  shopsphere: PhoneVisual,
   fathersadvice: MatchVisual,
 };

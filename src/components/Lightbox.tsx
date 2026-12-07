@@ -34,7 +34,7 @@ export default function Lightbox({ src, title, onClose }: Props) {
             <button ref={closeRef} onClick={onClose} aria-label="Close architecture view"><FiX /></button>
           </div>
         </div>
-        <div className="lb__body" data-lenis-prevent>
+        <div className="lb__body">
           <img src={src} alt={`${title} system architecture diagram`} style={{ width: `${zoom * 100}%` }} />
         </div>
       </div>

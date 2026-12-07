@@ -4,17 +4,17 @@ The personal portfolio of Vraj Shah, a computer science student and full-stack, 
 
 ## Highlights
 
-- Five project chapters (ScholarStack, ptxlite, AgentForge, ShopSphere, Father's Advice), each with a live HTML picture of the product instead of a screenshot
-- Hero name built from tiles that arrive scrambled and settle, a nod to ScholarStack's tile reader
-- Layered scroll parallax (GSAP ScrollTrigger) and pointer parallax, with Lenis smooth scrolling on desktop and native scrolling on touch
-- Interactive pieces from React Bits: ClickSpark, Magnet, DecryptedText, ScrollVelocity, CountUp, SpotlightCard
+- Hero: a live WebGL fluid (React Bits LiquidEther) behind a large name that scrambles on hover (Shuffle), with a rotating line of the roles Vraj is open to
+- Five projects as stacked sticky cards, each in its product's own colours, with the live site, the Android APK and the code one click away
+- Experience as a pinned section that scrolls sideways on desktop and stacks on phones
+- Six roles, each backed by work on the page, next to a physics pit of every skill: drag, flick or shake the balls, or highlight one group
 - Résumé PDF served from `public/`, contact form backed by a Vercel function
-- Responsive down to 320px; everything rests under `prefers-reduced-motion`
+- Native scrolling (no smoothing layer), animations pause off-screen; responsive down to 320px; everything rests under `prefers-reduced-motion`
 
 ## Tech stack
 
 - React 18 and TypeScript, Vite
-- GSAP + ScrollTrigger, Lenis, Motion (for the React Bits components)
+- GSAP + ScrollTrigger, Motion (for the React Bits components)
 - React Icons, plain CSS
 
 ## Run locally
@@ -45,15 +45,18 @@ src/
   App.css            # all section styles and breakpoints
   index.css          # tokens: colours, fonts, spacing
   data.ts            # every word on the page (projects, experience, skills)
-  motion.ts          # Lenis, pointer parallax, data-depth parallax helper
+  motion.ts          # scroll-to, pointer parallax, data-depth parallax helper
   components/
-    Hero.tsx         # tile-name hero
+    Hero.tsx         # fluid hero with the name and roles
+    SkillBalls.tsx   # physics pit of skill balls
     Visuals.tsx      # live HTML pictures for each project
     Lightbox.tsx     # architecture diagram viewer
     ContactForm.tsx
     bits/            # React Bits components (reactbits.dev)
 public/
   Vraj_Shah_Resume.pdf
+  downloads/         # ShopSphere Android APK
+  work/              # project screenshots
   icons/             # tool logos, stored locally
   project-screenshot-*.svg   # architecture diagrams
 api/contact.ts       # Vercel serverless function for the form

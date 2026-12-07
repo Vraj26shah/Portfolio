@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { FiArrowUpRight, FiDownload, FiGithub, FiMaximize2 } from "react-icons/fi";
+import {
+  FiArrowUpRight, FiBriefcase, FiDownload, FiFileText, FiGithub, FiGrid, FiHome, FiLinkedin, FiMail, FiMaximize2, FiSmartphone,
+} from "react-icons/fi";
 import Hero from "./components/Hero";
 import Lightbox from "./components/Lightbox";
 import ContactForm from "./components/ContactForm";
@@ -10,436 +12,398 @@ import { visuals } from "./components/Visuals";
 import ClickSpark from "./components/bits/ClickSpark";
 import ScrollVelocity from "./components/bits/ScrollVelocity";
 import CountUp from "./components/bits/CountUp";
-import Magnet from "./components/bits/Magnet";
 import SpotlightCard from "./components/bits/SpotlightCard";
-import { archive, EMAIL, experience, navLinks, papers, projects, RESUME_URL, socials, toolbox } from "./data";
-import { bindDepthLayers, prefersReduced, scrollToHash, startPointerParallax, startSmoothScroll } from "./motion";
+import TargetCursor from "./components/bits/TargetCursor";
+import Dock from "./components/bits/Dock";
+import SkillBalls from "./components/SkillBalls";
+import Shuffle from "./components/bits/Shuffle";
+import Magnet from "./components/bits/Magnet";
+import {
+  APK_URL, archive, EMAIL, experience, papers, projects, RESUME_URL, socials, toolbox, type Project, roles } from "./data";
+import { bindDepthLayers, prefersReduced, scrollToHash, startPointerParallax } from "./motion";
 import "./App.css";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-const statement =
-  "In my first semester I started ScholarStack, a notes marketplace for VIT Bhopal. It now has 500+ active students and earns ₹10,000+ a month. Every page is served as scrambled tiles, so no note has ever been downloaded.";
+const open = (url: string) => window.open(url, "_blank", "noopener");
+const social = (label: string) => socials.find((s) => s.label === label)!.href;
 
-function Nav({ active }: { active: string }) {
-  const [open, setOpen] = useState(false);
-  const go = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    const h = e.currentTarget.getAttribute("href");
-    if (!h?.startsWith("#")) return;
-    e.preventDefault();
-    setOpen(false);
-    scrollToHash(h);
-  };
-  useEffect(() => {
-    document.documentElement.classList.toggle("is-locked", open);
-  }, [open]);
-  return (
-    <>
-      <header className={`nav${open ? " is-open" : ""}`}>
-        <div className="wrap nav__in">
-          <a href="#home" className="nav__mark" onClick={go} aria-label="Vraj Shah, back to top">
-            <span className="nav__tile" aria-hidden="true"><i /><i /><i /><i /></span>
-            Vraj Shah
-          </a>
-          <nav className="nav__links" aria-label="Primary">
-            {navLinks.map((l) => (
-              <a key={l.href} href={l.href} onClick={go} className={active === l.href.slice(1) ? "is-active" : undefined}>
-                {l.label}
-              </a>
-            ))}
-          </nav>
-          <a className="btn btn--solid btn--sm nav__cta" href={RESUME_URL} target="_blank" rel="noreferrer">
-            Résumé <FiArrowUpRight />
-          </a>
-          <button className="nav__toggle" aria-expanded={open} aria-controls="menu" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((o) => !o)}>
-            <span /><span />
-          </button>
-        </div>
-      </header>
-      <div id="menu" className={`menu${open ? " is-open" : ""}`} aria-hidden={!open}>
-        <nav className="wrap menu__in" aria-label="Mobile">
-          {navLinks.map((l, i) => (
-            <a key={l.href} href={l.href} onClick={go} tabIndex={open ? 0 : -1} style={{ ["--i" as string]: i }}>
-              <span className="mono">0{i + 1}</span>{l.label}
-            </a>
-          ))}
-          <a href={RESUME_URL} target="_blank" rel="noreferrer" tabIndex={open ? 0 : -1} style={{ ["--i" as string]: navLinks.length }}>
-            <span className="mono">PDF</span>Résumé
-          </a>
-        </nav>
+function Media({ p, onDiagram }: { p: Project; onDiagram: () => void }) {
+  const Visual = visuals[p.id];
+  if (p.phones) {
+    return (
+      <div className="media media--phones">
+        {p.phones.map((src, i) => (
+          <img key={src} src={src} alt={`ShopSphere screen ${i + 1}`} className="phone-shot" style={{ ["--i" as string]: i }} width={412} height={915} loading="lazy" decoding="async" />
+        ))}
       </div>
-    </>
+    );
+  }
+  if (p.shot) {
+    return (
+      <div className="media">
+        <a className="browser cursor-target" href={p.live} target="_blank" rel="noreferrer" aria-label={`Open ${p.title} live`}>
+          <div className="browser__bar"><i /><i /><i /><span>{p.live?.replace(/^https?:\/\//, "").replace(/\/$/, "")}</span></div>
+          <img src={p.shot} alt={`${p.title} live site`} width={1440} height={900} loading="lazy" decoding="async" />
+        </a>
+        <div className="media__float" data-float>
+          {Visual && <Visual />}
+        </div>
+        {p.diagram && (
+          <button className="media__diag cursor-target" onClick={onDiagram}><FiMaximize2 /> Architecture</button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="media media--solo">
+      {Visual && <Visual />}
+    </div>
+  );
+}
+
+function Bento() {
+  const [t, setT] = useState("");
+  useEffect(() => {
+    const f = () => setT(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date()));
+    f();
+    const id = setInterval(f, 20000);
+    return () => clearInterval(id);
+  }, []);
+  const card = "bento__card cursor-target";
+  return (
+    <div className="bento">
+      <SpotlightCard className={`${card} bento--big`} spotlightColor="rgba(255,90,31,.28)" theme="dark">
+        <span className="mono bento__k">Founder · since Sep 2023</span>
+        <p className="bento__huge"><CountUp to={500} duration={2} suffix="+" /></p>
+        <p className="bento__t">students pay for notes on ScholarStack, a marketplace I built and still run alone.</p>
+        <div className="bento__row">
+          <span><b><CountUp to={10000} duration={2} separator="," prefix="₹" suffix="+" /></b> a month</span>
+          <span><b>99%+</b> uptime</span>
+          <span><b>0</b> files downloaded</span>
+        </div>
+      </SpotlightCard>
+      <SpotlightCard className={`${card} bento--award`} spotlightColor="rgba(255,179,71,.3)" theme="dark">
+        <span className="mono bento__k">Hackathon</span>
+        <p className="bento__big">Runner-up</p>
+        <p className="bento__t">HackByte, IIT Jabalpur. A 36-hour build. Also a Solvit Hackathon finalist.</p>
+      </SpotlightCard>
+      <SpotlightCard className={card} spotlightColor="rgba(47,107,255,.3)" theme="dark">
+        <span className="mono bento__k">VIT Bhopal · B.Tech CSE</span>
+        <p className="bento__big"><CountUp to={8.56} decimals={2} duration={1.6} /></p>
+        <p className="bento__t">CGPA, graduating 2027.</p>
+      </SpotlightCard>
+      <SpotlightCard className={card} spotlightColor="rgba(255,90,31,.25)" theme="dark">
+        <span className="mono bento__k">Latest build</span>
+        <p className="bento__mid">ptxlite</p>
+        <p className="bento__t">A PTX assembler in C++17. Cut kernels from 15 to 8 instructions.</p>
+      </SpotlightCard>
+      <SpotlightCard className={card} spotlightColor="rgba(60,207,122,.25)" theme="dark">
+        <span className="mono bento__k">Bhopal, India</span>
+        <p className="bento__big tabular">{t}</p>
+        <p className="bento__t">My local time, IST.</p>
+      </SpotlightCard>
+      <a className="bento__link" href={social("Medium")} target="_blank" rel="noreferrer">
+        <SpotlightCard className={`${card} bento--wide`} spotlightColor="rgba(255,255,255,.18)" theme="dark">
+          <span className="mono bento__k">Writing</span>
+          <p className="bento__mid"><CountUp to={40} duration={1.4} suffix="+" /> articles · 2 papers</p>
+          <p className="bento__t">On systems and software architecture, on Medium. Read them <FiArrowUpRight /></p>
+        </SpotlightCard>
+      </a>
+    </div>
   );
 }
 
 export default function App() {
   const root = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState("home");
   const [diagram, setDiagram] = useState<{ src: string; title: string } | null>(null);
-  const [peek, setPeek] = useState<string | null>(null);
-  const peekRef = useRef<HTMLDivElement>(null);
+  const [desktop] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: fine) and (min-width: 900px)").matches);
   const closeDiagram = useCallback(() => setDiagram(null), []);
 
   useEffect(() => {
     history.scrollRestoration = "manual";
-    const stopScroll = startSmoothScroll();
-    const stopPointer = startPointerParallax();
-    return () => { stopScroll(); stopPointer(); };
-  }, []);
-
-  // Which section is under the nav.
-  useEffect(() => {
-    const ids = ["home", ...navLinks.map((l) => l.href.slice(1))];
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => e.isIntersecting && setActive(e.target.id)),
-      { rootMargin: "-45% 0px -50% 0px" },
-    );
-    ids.forEach((id) => { const el = document.getElementById(id); if (el) io.observe(el); });
-    return () => io.disconnect();
-  }, []);
-
-  // Archive hover preview follows the pointer.
-  useEffect(() => {
-    const el = peekRef.current;
-    if (!el || !window.matchMedia("(pointer: fine)").matches) return;
-    const xTo = gsap.quickTo(el, "x", { duration: 0.5, ease: "power3" });
-    const yTo = gsap.quickTo(el, "y", { duration: 0.5, ease: "power3" });
-    const move = (e: PointerEvent) => { xTo(e.clientX); yTo(e.clientY); };
-    window.addEventListener("pointermove", move, { passive: true });
-    return () => window.removeEventListener("pointermove", move);
+    return startPointerParallax();
   }, []);
 
   useGSAP(
     () => {
       if (prefersReduced()) return;
-      const scope = root.current!;
-      bindDepthLayers(scope);
+      bindDepthLayers(root.current!);
 
-      // Statement: words light up as you read down.
-      gsap.fromTo(
-        ".statement__w",
-        { opacity: 0.14 },
-        { opacity: 1, stagger: 0.05, ease: "none", scrollTrigger: { trigger: ".statement__text", start: "top 78%", end: "bottom 45%", scrub: true } },
-      );
-
-      // Work chapters.
-      gsap.utils.toArray<HTMLElement>(".chapter").forEach((ch) => {
-        const st = { trigger: ch, start: "top bottom", end: "bottom top", scrub: true };
-        ScrollTrigger.create({ trigger: ch, start: "top bottom", end: "bottom top", toggleClass: "is-in" });
-        gsap.fromTo(ch.querySelector(".chapter__num"), { yPercent: 30 }, { yPercent: -60, ease: "none", scrollTrigger: st });
-        gsap.fromTo(ch.querySelector(".chapter__plate"), { yPercent: 14 }, { yPercent: -14, ease: "none", scrollTrigger: st });
-        gsap.fromTo(ch.querySelector(".chapter__stage"), { y: 90 }, { y: -90, ease: "none", scrollTrigger: st });
-        gsap.fromTo(ch.querySelectorAll(".chapter__chip"), { y: 160 }, { y: -160, ease: "none", stagger: 0.04, scrollTrigger: st });
-        gsap.from(ch.querySelectorAll(".chapter__copy > *"), {
-          y: 40, autoAlpha: 0, duration: 0.8, stagger: 0.07, ease: "power3.out",
-          scrollTrigger: { trigger: ch, start: "top 70%", once: true },
+      // Stacked project cards: each one shrinks back as the next slides over it.
+      const mm = gsap.matchMedia();
+      mm.add("(min-width: 900px)", () => {
+        gsap.utils.toArray<HTMLElement>(".pstack").forEach((stack) => {
+        const cards = Array.from(stack.querySelectorAll<HTMLElement>(":scope > .pcard"));
+        cards.forEach((card, i) => {
+          const next = cards[i + 1];
+          if (next) {
+            const st = { trigger: next, start: "top bottom", end: "top top", scrub: true };
+            gsap.to(card.querySelector(".pcard__in"), { scale: 0.94, ease: "none", scrollTrigger: st });
+            gsap.to(card.querySelector(".pcard__shade"), { opacity: 0.35, ease: "none", scrollTrigger: st });
+          }
+          if (card.querySelector("[data-float]")) gsap.fromTo(card.querySelectorAll("[data-float]"), { y: 120 }, { y: -60, ease: "none", scrollTrigger: { trigger: card, start: "top bottom", end: "bottom top", scrub: true } });
+          gsap.fromTo(card.querySelector(".pcard__num"), { yPercent: 40 }, { yPercent: -40, ease: "none", scrollTrigger: { trigger: card, start: "top bottom", end: "bottom top", scrub: true } });
         });
+        });
+      });
 
-        // ScholarStack: tiles start scrambled and settle as the chapter scrolls in.
-        const tiles = ch.querySelectorAll<HTMLElement>(".reader__tile");
+      // ScholarStack tile reader and ptxlite fold, inside the cards.
+      gsap.utils.toArray<HTMLElement>(".pcard").forEach((card) => {
+        const tiles = card.querySelectorAll<HTMLElement>(".reader__tile");
         if (tiles.length) {
           const slots = gsap.utils.shuffle(Array.from(tiles).map((t) => ({ r: +t.dataset.r!, c: +t.dataset.c! })));
-          tiles.forEach((t, i) => {
-            gsap.fromTo(
-              t,
-              { xPercent: (slots[i].c - +t.dataset.c!) * 25, yPercent: (slots[i].r - +t.dataset.r!) * 20 },
-              { xPercent: 0, yPercent: 0, ease: "power2.inOut", scrollTrigger: { trigger: ch, start: "top 85%", end: "top 15%", scrub: 0.6 } },
-            );
-          });
+          tiles.forEach((t, i) =>
+            gsap.fromTo(t, { xPercent: (slots[i].c - +t.dataset.c!) * 25, yPercent: (slots[i].r - +t.dataset.r!) * 20 }, {
+              xPercent: 0, yPercent: 0, ease: "power2.inOut", scrollTrigger: { trigger: card, start: "top 90%", end: "top 10%", scrub: 0.6 },
+            }));
         }
-
-        // ptxlite: dead instructions fold away, counters fall.
-        const dead = ch.querySelectorAll(".code__lines .is-dead");
+        const dead = card.querySelectorAll(".code__lines .is-dead");
         if (dead.length) {
-          const tl = gsap.timeline({ scrollTrigger: { trigger: ch, start: "top 60%", end: "top 5%", scrub: 0.6 } });
-          tl.to(dead, { height: 0, opacity: 0, paddingTop: 0, paddingBottom: 0, stagger: 0.05, ease: "power1.in" }, 0);
-          ch.querySelectorAll<HTMLElement>("[data-from]").forEach((n) => {
+          const tl = gsap.timeline({ scrollTrigger: { trigger: card, start: "top 60%", end: "top top", scrub: 0.6 } });
+          tl.to(dead, { height: 0, opacity: 0, paddingTop: 0, paddingBottom: 0, stagger: 0.05 }, 0);
+          card.querySelectorAll<HTMLElement>("[data-from]").forEach((n) => {
             const o = { v: +n.dataset.from! };
             tl.to(o, { v: +n.dataset.to!, ease: "none", onUpdate: () => { n.textContent = String(Math.round(o.v)); } }, 0);
           });
         }
       });
 
-      // Toolbox: columns drift at different rates.
-      gsap.utils.toArray<HTMLElement>(".tools__col").forEach((col, i) => {
-        const d = [60, -40, 90, -20, 50][i % 5];
-        gsap.fromTo(col, { y: d }, { y: -d, ease: "none", scrollTrigger: { trigger: ".tools", start: "top bottom", end: "bottom top", scrub: true } });
+      gsap.from(".bento__card", { y: 60, duration: 0.9, stagger: 0.07, ease: "power3.out", scrollTrigger: { trigger: ".bento", start: "top 80%", once: true } });
+      // Experience: the section pins and its track runs sideways.
+      mm.add("(min-width: 900px)", () => {
+        const track = document.querySelector<HTMLElement>(".xp__track");
+        if (!track) return;
+        const dist = () => Math.max(0, track.scrollWidth - window.innerWidth);
+        const tl = gsap.timeline({ scrollTrigger: { trigger: ".xp__pin", start: "top top", end: () => "+=" + dist(), pin: true, scrub: 0.5, invalidateOnRefresh: true } });
+        tl.to(track, { x: () => -dist(), ease: "none" }, 0).fromTo(".xp__fill", { scaleX: 0 }, { scaleX: 1, ease: "none" }, 0);
       });
-
-      // Contact: the address slides in from the right while you approach it.
-      gsap.fromTo(".contact__mail", { xPercent: 10 }, { xPercent: 0, ease: "none", scrollTrigger: { trigger: ".contact", start: "top bottom", end: "top 20%", scrub: true } });
-
-      // Résumé sheet rises over its shadow.
-      gsap.fromTo(".resume__sheet", { y: 120 }, { y: -40, ease: "none", scrollTrigger: { trigger: ".resume", start: "top bottom", end: "bottom top", scrub: true } });
-
+      gsap.fromTo(".resume__page", { y: 160 }, { y: -80, ease: "none", scrollTrigger: { trigger: ".resume", start: "top bottom", end: "bottom top", scrub: true } });
+      gsap.fromTo(".resume__ghost", { y: 60 }, { y: -160, ease: "none", scrollTrigger: { trigger: ".resume", start: "top bottom", end: "bottom top", scrub: true } });
+      gsap.fromTo(".contact__mail", { xPercent: 12 }, { xPercent: 0, ease: "none", scrollTrigger: { trigger: ".contact", start: "top bottom", end: "top 25%", scrub: true } });
       ScrollTrigger.refresh();
+      return () => mm.revert();
     },
     { scope: root },
   );
 
+  const dockItems = useMemo(() => [
+    { icon: <FiHome />, label: "Home", onClick: () => scrollToHash("#home") },
+    { icon: <FiGrid />, label: "Work", onClick: () => scrollToHash("#work") },
+    { icon: <FiBriefcase />, label: "Experience", onClick: () => scrollToHash("#experience") },
+    { icon: <FiFileText />, label: "Résumé", onClick: () => scrollToHash("#resume") },
+    { separator: true },
+    { icon: <FiGithub />, label: "GitHub", onClick: () => open(social("GitHub")) },
+    { icon: <FiLinkedin />, label: "LinkedIn", onClick: () => open(social("LinkedIn")) },
+    { icon: <FiMail />, label: "Write to me", onClick: () => scrollToHash("#contact") },
+  ], []);
+
+
   return (
-    <ClickSpark sparkColor={["#ff5a1f", "#f2efe8"]} sparkCount={9} sparkRadius={22} sparkSize={9} duration={420} shape="line">
+    <ClickSpark sparkColor={["#ff5a1f", "#ffb347", "#f4f1ea"]} sparkCount={10} sparkRadius={24} sparkSize={10} duration={450} shape="line">
       <div ref={root} className="site">
         <a className="skip" href="#main">Skip to content</a>
-        <Nav active={active} />
+        {desktop && <TargetCursor targetSelector="a, button, .cursor-target" cursorColor="#ffffff" spinDuration={3} showLabel={false} />}
+
+        <header className="top">
+          <div className="wrap top__in">
+            <a className="top__mark" href="#home" onClick={(e) => { e.preventDefault(); scrollToHash("#home"); }}>
+              <span className="top__tile" aria-hidden="true"><i /><i /><i /><i /></span>Vraj Shah
+            </a>
+            <a className="btn btn--sm btn--glass top__mail" href={`mailto:${EMAIL}`}><FiMail /> <span>{EMAIL}</span></a>
+          </div>
+        </header>
 
         <main id="main">
           <Hero />
 
-          {/* ── Statement ─────────────────────────── */}
-          <section className="statement" data-theme="paper" data-depth-scope>
-            <span className="statement__ghost" data-depth="-140" aria-hidden="true">₹10k</span>
+          <div className="band" aria-hidden="true">
+            <ScrollVelocity texts={["ScholarStack ✦ ptxlite ✦ AgentForge ✦ ShopSphere ✦ Father’s Advice ✦", "C++ ✦ TypeScript ✦ Python ✦ Dart ✦ Flutter ✦ FastAPI ✦ Cloudflare ✦"]} velocity={55} numCopies={6} outlineAlternate className="band__text" />
+          </div>
+
+          <section id="about" className="about">
             <div className="wrap">
-              <p className="mono label">Where it started</p>
-              <h2 className="statement__text">
-                {statement.split(" ").map((w, i) => (
-                  <span key={i} className="statement__w">{w} </span>
-                ))}
-              </h2>
-              <dl className="stats">
-                <div><dt>CGPA at VIT Bhopal</dt><dd><CountUp to={8.56} decimals={2} duration={1.6} /></dd></div>
-                <div><dt>automated tests on ScholarStack</dt><dd><CountUp to={450} duration={1.6} suffix="+" /></dd></div>
-                <div><dt>peer-reviewed papers</dt><dd><CountUp to={2} duration={1} /></dd></div>
-                <div><dt>technical articles</dt><dd><CountUp to={40} duration={1.4} suffix="+" /></dd></div>
-              </dl>
+              <p className="mono label">About</p>
+              <h2 className="h-xl">A final-year student who already runs a product 500+ students pay for.</h2>
+              <Bento />
             </div>
           </section>
 
-          <div className="band band--accent" aria-hidden="true">
-            <ScrollVelocity
-              texts={["Compilers · Platforms · Pipelines · Mobile ·", "C++ · TypeScript · Python · Dart · SQL · Bash ·"]}
-              velocity={60}
-              numCopies={6}
-              outlineAlternate
-              className="band__text"
-            />
-          </div>
-
-          {/* ── Work ──────────────────────────────── */}
-          <section id="work" className="work" data-theme="ink">
+          <section id="work" className="work">
             <div className="wrap work__head">
-              <p className="mono label">Selected work · 05</p>
-              <h2 className="h-xl">Things I built that people use, plus one that runs on a GPU.</h2>
+              <p className="mono label">Work</p>
+              <h2 className="h-xl">Five projects, all shipped. Open them, install one, read the code.</h2>
             </div>
-
-            {projects.map((p, i) => {
-              const Visual = visuals[p.id];
-              return (
-                <article key={p.id} className={`chapter${i % 2 ? " chapter--flip" : ""}`} id={`p-${p.id}`}>
-                  <span className="chapter__num" aria-hidden="true">{p.index}</span>
-                  <div className="wrap chapter__grid">
-                    <div className="chapter__copy">
-                      <p className="mono label">{p.index} · {p.when}</p>
-                      <h3 className="chapter__title">{p.title}</h3>
-                      <p className="chapter__kind">{p.kind}</p>
-                      <p className="chapter__body">{p.body}</p>
-                      <dl className="facts">
-                        {p.facts.map((f) => (
-                          <div key={f.label}><dd>{f.value}</dd><dt>{f.label}</dt></div>
-                        ))}
-                      </dl>
-                      <ul className="stack" aria-label={`${p.title} stack`}>
-                        {p.stack.map((s) => <li key={s}>{s}</li>)}
-                      </ul>
-                      <div className="chapter__links">
-                        {p.live && (
-                          <a className="btn btn--solid" href={p.live} target="_blank" rel="noreferrer">
-                            {p.liveLabel} <FiArrowUpRight />
-                          </a>
-                        )}
-                        <a className="btn btn--line" href={p.github} target="_blank" rel="noreferrer">
-                          <FiGithub /> Read the code
-                        </a>
-                        {p.diagram && (
-                          <button className="link-u" onClick={() => setDiagram({ src: p.diagram!, title: p.title })}>
-                            <FiMaximize2 /> View the architecture
-                          </button>
-                        )}
+            <div className="pstack">
+              {projects.map((p, i) => (
+                <article key={p.id} className="pcard" id={`p-${p.id}`} style={{ ["--ground" as string]: p.ground, ["--tint" as string]: p.tint, zIndex: i + 1 }}>
+                  <div className="pcard__in">
+                    <span className="pcard__shade" aria-hidden="true" />
+                    <span className="pcard__num" aria-hidden="true">{p.index}</span>
+                    <div className="pcard__grid">
+                      <div className="pcard__copy">
+                        <p className="mono pcard__meta"><span>{p.index} / 05</span><span>{p.when}</span></p>
+                        <h3 className="pcard__title">{p.title}</h3>
+                        <p className="pcard__kind">{p.kind}</p>
+                        <p className="pcard__body">{p.body}</p>
+                        <dl className="pcard__facts">
+                          {p.facts.map((f) => (<div key={f.label}><dd>{f.value}</dd><dt>{f.label}</dt></div>))}
+                        </dl>
+                        <ul className="chips">{p.stack.map((s) => <li key={s}>{s}</li>)}</ul>
+                        <div className="pcard__links">
+                          {p.live && <a className="btn btn--tint" href={p.live} target="_blank" rel="noreferrer">{p.liveLabel} <FiArrowUpRight /></a>}
+                          {p.apk && <a className="btn btn--tint" href={APK_URL} download><FiSmartphone /> Download the APK</a>}
+                          <a className="btn btn--glass" href={p.github} target="_blank" rel="noreferrer"><FiGithub /> Code</a>
+                        </div>
+                        {p.apk && <p className="pcard__note mono">Android 64-bit · 23 MB · v1.0.0</p>}
                       </div>
-                    </div>
-                    <div className="chapter__visual">
-                      <div className="chapter__plate" aria-hidden="true" />
-                      <div className="chapter__stage">
-                        <Visual />
+                      <div className="pcard__media">
+                        <Media p={p} onDiagram={() => p.diagram && setDiagram({ src: p.diagram, title: p.title })} />
                       </div>
-                      <span className="chapter__chip chapter__chip--a" aria-hidden="true">{p.facts[0].value} {p.facts[0].label}</span>
-                      <span className="chapter__chip chapter__chip--b" aria-hidden="true">{p.facts[1].value} {p.facts[1].label}</span>
                     </div>
                   </div>
                 </article>
-              );
-            })}
-          </section>
-
-          {/* ── Experience ────────────────────────── */}
-          <section id="experience" className="exp" data-theme="paper" data-depth-scope>
-            <span className="exp__ghost" data-depth-x="-160" aria-hidden="true">2023–2027</span>
-            <div className="wrap">
-              <p className="mono label">Experience and education</p>
-              <h2 className="h-xl">Where I’ve worked, and where I study.</h2>
-              <ol className="exp__list">
-                {experience.map((e) => (
-                  <li key={e.org} className="exp__row">
-                    <div className="exp__when mono">{e.when}</div>
-                    <div className="exp__who">
-                      <h3>{e.org}</h3>
-                      <p>{e.role}</p>
-                      <ul className="stack stack--light">{e.tags.map((t) => <li key={t}>{t}</li>)}</ul>
-                    </div>
-                    <ul className="exp__pts">
-                      {e.points.map((pt) => <li key={pt}>{pt}</li>)}
-                    </ul>
-                  </li>
-                ))}
-              </ol>
+              )).flatMap((el, i) => (i < projects.length - 1 ? [el, <div key={`gap-${i}`} className="pstack__hold" aria-hidden="true" />] : [el]))}
             </div>
-          </section>
 
-          {/* ── Archive ───────────────────────────── */}
-          <section className="archive" data-theme="paper">
-            <div className="wrap">
-              <p className="mono label">Earlier projects</p>
-              <h2 className="h-l">Four smaller builds from the first two years.</h2>
-              <ul className="archive__list" onPointerLeave={() => setPeek(null)}>
-                {archive.map((a, i) => (
+            <div className="wrap more">
+              <p className="mono label">Also on GitHub</p>
+              <ul className="more__list">
+                {archive.map((a) => (
                   <li key={a.title}>
-                    <a href={a.href} target="_blank" rel="noreferrer" className="archive__row" onPointerEnter={() => setPeek(a.diagram)}>
-                      <span className="mono archive__i">0{i + 1}</span>
-                      <span className="archive__t">{a.title}</span>
-                      <span className="archive__w">{a.what}</span>
-                      <span className="mono archive__s">{a.stack}</span>
-                      <FiArrowUpRight className="archive__arrow" aria-hidden="true" />
+                    <a className="more__row" href={a.href} target="_blank" rel="noreferrer">
+                      <span className="more__t">{a.title}</span>
+                      <span className="more__w">{a.what}</span>
+                      <span className="mono more__s">{a.stack}</span>
+                      <FiArrowUpRight aria-hidden="true" />
                     </a>
                   </li>
                 ))}
               </ul>
             </div>
-            <div ref={peekRef} className={`peek${peek ? " is-on" : ""}`} aria-hidden="true">
-              {archive.map((a) => (
-                <img key={a.diagram} src={a.diagram} alt="" width={300} height={300} loading="lazy" className={peek === a.diagram ? "is-on" : undefined} />
-              ))}
-            </div>
           </section>
 
-          {/* ── Toolbox ───────────────────────────── */}
-          <section id="toolbox" className="tools" data-theme="ink">
-            <div className="wrap">
-              <p className="mono label">Toolbox</p>
-              <h2 className="h-xl">What I reach for, grouped the way my résumé does it.</h2>
-              <div className="tools__cols">
-                {toolbox.map((g) => (
-                  <div key={g.group} className="tools__col">
-                    <SpotlightCard className="tools__card" spotlightColor="rgba(255, 90, 31, 0.22)" theme="dark">
-                      <h3 className="mono">{g.group}</h3>
-                      <ul>
-                        {g.tools.map((t) => (
-                          <li key={t.name}>
-                            {t.icon ? <img src={`/icons/${t.icon}.svg`} alt="" width={26} height={26} loading="lazy" decoding="async" /> : <span className="tools__dot" aria-hidden="true" />}
-                            {t.name}
-                          </li>
-                        ))}
-                      </ul>
-                    </SpotlightCard>
-                  </div>
+          <section id="experience" className="xp">
+            <div className="xp__pin">
+              <div className="wrap xp__head">
+                <p className="mono label">Experience</p>
+                <h2 className="xp__title">Where I’ve worked and studied.</h2>
+                <div className="xp__bar" aria-hidden="true"><span className="xp__fill" /></div>
+              </div>
+              <div className="xp__track">
+                {experience.map((e) => (
+                  <article key={e.org} className="xp__item" style={{ ["--tint" as string]: e.tint }}>
+                    <span className="xp__year" aria-hidden="true">{e.when.match(/\d{4}/)?.[0]}</span>
+                    <div className="xp__body">
+                      <p className="mono xp__when"><span>{e.kind}</span>{e.when}</p>
+                      <h3 className="xp__org">{e.org}</h3>
+                      <p className="xp__role">{e.role}</p>
+                      <ul className="xp__pts">{e.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
+                      <ul className="xp__tags">{e.tags.map((t) => <li key={t} className="mono">{t}</li>)}</ul>
+                    </div>
+                  </article>
                 ))}
               </div>
             </div>
           </section>
 
-          {/* ── Writing and recognition ───────────── */}
-          <section id="writing" className="writing" data-theme="paper" data-depth-scope>
-            <div className="wrap writing__grid">
-              <div>
-                <p className="mono label">Writing and recognition</p>
-                <h2 className="h-xl">Two papers, forty articles, one hackathon podium.</h2>
+          <section id="toolbox" className="tools">
+            <div className="wrap">
+              <p className="mono label">Roles and skills</p>
+              <h2 className="h-xl">Not one role. Six, with proof.</h2>
+              <div className="tools__grid">
+                <ol className="roles">
+                  {roles.map((r, i) => (
+                    <li key={r.title} className="roles__row">
+                      <span className="mono roles__n">{String(i + 1).padStart(2, "0")}</span>
+                      <div>
+                        <h3>{r.title}</h3>
+                        <p>{r.proof}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+                <div className="tools__pit">
+                  <SkillBalls />
+                  <ul className="ideas">
+                    {toolbox.find((g) => g.group === "Ideas I use")!.tools.map((t) => <li key={t.name}>{t.name}</li>)}
+                  </ul>
+                </div>
               </div>
-              <div className="writing__list">
-                <div className="award" data-depth="40">
-                  <span className="award__big">2nd</span>
-                  <div><strong>Runner-up, HackByte</strong><p>IIT Jabalpur, a 36-hour hackathon.</p></div>
-                </div>
-                <div className="award" data-depth="20">
-                  <span className="award__big">Top</span>
-                  <div><strong>Finalist, Solvit Hackathon</strong><p>A municipal-services interface built in 12 hours.</p></div>
-                </div>
-                <h3 className="mono writing__sub">Papers</h3>
-                {papers.map((p) => (
-                  <a key={p.href} className="paper" href={p.href} target="_blank" rel="noreferrer">
-                    <span>{p.title}</span><FiArrowUpRight aria-hidden="true" />
+            </div>
+          </section>
+
+          <section id="writing" className="writing">
+            <div className="wrap">
+              <p className="mono label">Writing</p>
+              <div className="papers">
+                {papers.map((p, i) => (
+                  <a key={p.href} className="paper cursor-target" href={p.href} target="_blank" rel="noreferrer">
+                    <span className="mono">Paper 0{i + 1} · peer-reviewed</span>
+                    <strong>{p.title}</strong>
+                    <span className="paper__go">Read the paper <FiArrowUpRight /></span>
                   </a>
                 ))}
-                <a className="paper" href="https://medium.com/@vraj1012006shah" target="_blank" rel="noreferrer">
-                  <span><img src="/icons/medium.svg" alt="" width={20} height={20} loading="lazy" /> 40+ articles on systems and software architecture, on Medium</span>
-                  <FiArrowUpRight aria-hidden="true" />
+                <a className="paper paper--medium cursor-target" href={social("Medium")} target="_blank" rel="noreferrer">
+                  <span className="mono">Medium · 40+ articles</span>
+                  <strong>Systems and software architecture, written up as I learn it.</strong>
+                  <span className="paper__go">Read on Medium <FiArrowUpRight /></span>
                 </a>
               </div>
             </div>
           </section>
 
-          {/* ── Résumé ────────────────────────────── */}
-          <section id="resume" className="resume" data-theme="ink">
+          <section id="resume" className="resume">
+            <span className="resume__ghost" aria-hidden="true">RÉSUMÉ</span>
             <div className="wrap resume__grid">
-              <div className="resume__copy">
-                <p className="mono label">Résumé · December 2026</p>
-                <h2 className="h-xl">One page, everything above, in the order a recruiter reads it.</h2>
+              <div>
+                <p className="mono label">Résumé</p>
+                <h2 className="h-xl"><span className="h-xl__t">One page. Every number on it is real.</span></h2>
+                <p className="resume__p">Updated December 2026: education, skills, Inspira, ScholarStack, four projects and the hackathons, in the order a recruiter reads them.</p>
                 <div className="resume__actions">
-                  <Magnet padding={50} magnetStrength={4} tilt={0}>
-                    <a className="btn btn--solid" href={RESUME_URL} target="_blank" rel="noreferrer">
-                      Open the PDF <FiArrowUpRight />
-                    </a>
+                  <Magnet padding={60} magnetStrength={3} tilt={0}>
+                    <a className="btn btn--solid" href={RESUME_URL} target="_blank" rel="noreferrer">Open the PDF <FiArrowUpRight /></a>
                   </Magnet>
-                  <a className="btn btn--line" href={RESUME_URL} download="Vraj_Shah_Resume.pdf">
-                    <FiDownload /> Download it
-                  </a>
+                  <a className="btn btn--glass" href={RESUME_URL} download="Vraj_Shah_Resume.pdf"><FiDownload /> Download</a>
                 </div>
               </div>
-              <a className="resume__sheet" href={RESUME_URL} target="_blank" rel="noreferrer" aria-label="Open Vraj Shah's résumé PDF">
-                <div className="sheet">
-                  <strong className="sheet__name">Vraj Shah</strong>
-                  <span className="sheet__line">Bhopal, India · github.com/Vraj26shah</span>
-                  {["Education", "Skills", "Work experience", "Projects", "Achievements"].map((h, i) => (
-                    <div key={h} className="sheet__block">
-                      <span className="sheet__h">{h}</span>
-                      {Array.from({ length: [2, 3, 6, 7, 2][i] }, (_, j) => (
-                        <i key={j} style={{ width: `${62 + ((i * 7 + j * 13) % 36)}%` }} />
-                      ))}
-                    </div>
-                  ))}
-                </div>
+              <a className="resume__page cursor-target" href={RESUME_URL} target="_blank" rel="noreferrer" aria-label="Open Vraj Shah's résumé PDF">
+                <img src="/work/resume-page.webp" alt="First page of Vraj Shah's résumé" width={900} height={1165} loading="lazy" decoding="async" />
               </a>
             </div>
           </section>
 
-          {/* ── Contact ───────────────────────────── */}
-          <section id="contact" className="contact" data-theme="accent">
+          <section id="contact" className="contact">
             <div className="wrap">
               <p className="mono label">Contact</p>
-              <h2 className="h-xl contact__h">Hiring for an SDE role, or building something hard? Write to me.</h2>
+              <h2 className="contact__h">
+                <Shuffle text="LET'S TALK" tag="span" shuffleDirection="right" duration={0.4} shuffleTimes={2} triggerOnHover loop={false} />
+              </h2>
+              <p className="contact__sub">Hiring for engineering, full-stack, backend, mobile or AI work? The form goes straight to my inbox, and you get a copy.</p>
             </div>
-            <a className="contact__mail" href={`mailto:${EMAIL}`}>{EMAIL}</a>
+            <a className="contact__mail cursor-target" href={`mailto:${EMAIL}`}>{EMAIL}</a>
             <div className="wrap contact__grid">
-              <ContactForm />
-              <div className="contact__side">
-                <p>The form lands in my inbox straight away, and you get a copy of what you sent.</p>
-                <ul className="contact__social">
-                  {socials.map((s) => (
-                    <li key={s.label}>
-                      <a href={s.href} target="_blank" rel="noreferrer" className="link-u">{s.label} <FiArrowUpRight aria-hidden="true" /></a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <div className="contact__form"><ContactForm /></div>
+              <ul className="contact__social">
+                {socials.map((s) => (
+                  <li key={s.label}><a href={s.href} target="_blank" rel="noreferrer">{s.label} <FiArrowUpRight /></a></li>
+                ))}
+                <li><a href={RESUME_URL} target="_blank" rel="noreferrer">Résumé PDF <FiArrowUpRight /></a></li>
+              </ul>
             </div>
           </section>
         </main>
 
-        <footer className="foot" data-theme="ink">
+        <footer className="foot">
           <div className="wrap foot__in">
-            <span>© {new Date().getFullYear()} Vraj Shah</span>
-            <span className="mono">Built with React, GSAP, Lenis and React Bits</span>
-            <a href="#home" className="link-u" onClick={(e) => { e.preventDefault(); scrollToHash("#home"); }}>Back to top</a>
+            <span>© {new Date().getFullYear()} Vraj Shah · Bhopal</span>
+            <span className="mono">React · GSAP · Lenis · WebGL · React Bits</span>
           </div>
         </footer>
+
+        <div className="dock-host">
+          <Dock items={dockItems} baseItemSize={46} magnification={68} panelHeight={64} accentColor="#ff5a1f" showLabels />
+        </div>
 
         {diagram && <Lightbox src={diagram.src} title={diagram.title} onClose={closeDiagram} />}
       </div>

@@ -1,6 +1,8 @@
 // All page content lives here. Facts come from the resume (Dec 2026 edition).
 
 export const RESUME_URL = "/Vraj_Shah_Resume.pdf";
+export const APK_URL = "/downloads/ShopSphere-v1.0.0-arm64.apk";
+export const PORTFOLIO_URL = "https://portfolio-vraj-shah.vercel.app";
 export const EMAIL = "vraj1012006shah@gmail.com";
 
 export const socials = [
@@ -31,11 +33,20 @@ export type Project = {
   live?: string;
   liveLabel?: string;
   diagram?: string;
+  /** brand colours of the product itself: card ground and accent */
+  ground: string;
+  tint: string;
+  shot?: string;
+  phones?: string[];
+  apk?: boolean;
 };
 
 export const projects: Project[] = [
   {
     id: "scholarstack",
+    ground: "#141a33",
+    tint: "#7fd0e2",
+    shot: "/work/live-scholarstack.webp",
     index: "01",
     title: "ScholarStack",
     kind: "Notes marketplace for VIT Bhopal",
@@ -56,6 +67,8 @@ export const projects: Project[] = [
   },
   {
     id: "ptxlite",
+    ground: "#0c150f",
+    tint: "#76e39b",
     index: "02",
     title: "ptxlite",
     kind: "PTX assembler in C++17",
@@ -73,6 +86,9 @@ export const projects: Project[] = [
   },
   {
     id: "agentforge",
+    ground: "#0d1322",
+    tint: "#7aa2ff",
+    shot: "/work/live-agentforge.webp",
     index: "03",
     title: "AgentForge",
     kind: "Multi-agent AI platform",
@@ -93,6 +109,10 @@ export const projects: Project[] = [
   },
   {
     id: "shopsphere",
+    ground: "#0b2326",
+    tint: "#5fd8c8",
+    phones: ["/work/phone_home.webp", "/work/phone_details.webp", "/work/phone_cart.webp", "/work/phone_dark_search.webp"],
+    apk: true,
     index: "04",
     title: "ShopSphere",
     kind: "Flutter shopping app",
@@ -110,6 +130,9 @@ export const projects: Project[] = [
   },
   {
     id: "fathersadvice",
+    ground: "#17130b",
+    tint: "#d4b25a",
+    shot: "/work/live-fathersadvice.webp",
     index: "05",
     title: "Father’s Advice",
     kind: "AI mentorship platform",
@@ -164,6 +187,9 @@ export const archive = [
 export const experience = [
   {
     org: "Inspira Enterprise",
+    kind: "Internship",
+    ground: "#24150c",
+    tint: "#ffb347",
     role: "Software Development Engineer Intern",
     when: "May – Jul 2026",
     points: [
@@ -175,6 +201,9 @@ export const experience = [
   },
   {
     org: "ScholarStack",
+    kind: "Founder",
+    ground: "#141a33",
+    tint: "#7fd0e2",
     role: "Founder and full-stack developer",
     when: "Sep 2023 – now",
     points: [
@@ -186,10 +215,15 @@ export const experience = [
   },
   {
     org: "VIT Bhopal",
-    role: "B.Tech, Computer Science · CGPA 8.56",
+    kind: "Education",
+    ground: "#1f0f0c",
+    tint: "#ff7a59",
+    role: "B.Tech, Computer Science",
     when: "2023 – 2027",
     points: [
+      "B.Tech in Computer Science, CGPA 8.56 out of 10, graduating in 2027.",
       "Coursework in data structures and algorithms, operating systems, computer architecture, compiler design, networks and DBMS.",
+      "Runner-up at HackByte (IIT Jabalpur, 36 hours) and a Solvit Hackathon finalist; two peer-reviewed papers.",
     ],
     tags: ["Graduating 2027"],
   },
@@ -273,4 +307,14 @@ export const papers = [
     title: "Energy-efficient ALU design through Verilog optimisation",
     href: "https://drive.google.com/file/d/1LgGJUPxdITf8N8qW0eK6qvadd869_wM9/view?usp=drive_link",
   },
+];
+
+/** Roles Vraj is open to, each backed by work on this page. */
+export const roles = [
+  { title: "Full-stack developer", proof: "ScholarStack: React, Hono on Cloudflare Workers, Supabase and Razorpay, run alone for 500+ students.", stack: ["React", "Hono", "Supabase"] },
+  { title: "Backend engineer", proof: "FastAPI REST APIs at Inspira, five microservices in Father’s Advice, HMAC-checked payments and rate limits.", stack: ["FastAPI", "Node.js", "PostgreSQL"] },
+  { title: "Mobile developer", proof: "Flutter apps shipped at Inspira, and ShopSphere: Clean Architecture, BLoC, offline cache, 127 tests. The APK is here to install.", stack: ["Flutter", "Dart", "BLoC"] },
+  { title: "AI / LLM engineer", proof: "AgentForge’s four-agent pipeline with Ollama and Gemini fallback; Gemini doubt routing in Father’s Advice.", stack: ["Ollama", "Gemini", "WebSockets"] },
+  { title: "Systems / compiler engineer", proof: "ptxlite, a PTX assembler in C++17 with a liveness pass, checked against 300 random programs.", stack: ["C++17", "CMake", "ASan"] },
+  { title: "DevOps / cloud", proof: "450+ tests in GitHub Actions, Docker deploys, a hardened EC2 lab with Prometheus and Grafana.", stack: ["Docker", "GitHub Actions", "AWS"] },
 ];

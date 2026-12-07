@@ -10,7 +10,7 @@ export default defineConfig({
         // Vendor code in its own long-cached chunks; the page code stays small.
         manualChunks: {
           react: ["react", "react-dom"],
-          motion: ["gsap", "@gsap/react", "lenis", "motion"],
+          motion: ["gsap", "@gsap/react", "motion"],
         },
       },
     },
