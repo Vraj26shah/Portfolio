@@ -32,29 +32,27 @@ export default function ContactForm() {
     setStatus("loading");
     setErrorMsg("");
 
-    // Hits the Vercel serverless function at /api/contact, which holds the
-    // Gmail App Password server-side and sends both the owner notification
-    // and the visitor confirmation. Only works when deployed on Vercel (or
-    // running `vercel dev` locally) — a plain `vite` dev server has no /api.
+    // 1. The site's own mail function (Gmail, sends me the message and the visitor a receipt).
+    // 2. If that isn't available (not configured, or down), FormSubmit delivers the same two emails.
+    // 3. If both fail, the error shows a ready-written mailto link.
     try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 15000);
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, message, company: trap }),
-        signal: ctrl.signal,
-      }).finally(() => clearTimeout(timer));
+      const own = await post("/api/contact", { name, email, message, company: trap });
+      if (own.ok) { setStatus("success"); return; }
+      if (own.status === 400 || own.status === 429) throw new Error(own.error);
 
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.error ?? "Request failed");
-      }
-
-      setStatus("success");
+      const relay = await post(`https://formsubmit.co/ajax/${EMAIL}`, {
+        name, email, message,
+        _subject: `New message from ${name.trim()} via your portfolio`,
+        _template: "table",
+        _captcha: "false",
+        _honey: trap,
+        _autoresponse: `Hi ${name.trim().split(" ")[0]}, thanks for reaching out through my portfolio. Your message reached me, and I'll read it properly and reply to you personally, usually within a day or two. If it's urgent, just reply to this email. Vraj Shah`,
+      });
+      if (relay.ok) { setStatus("success"); return; }
+      throw new Error("");
     } catch (err) {
       setStatus("error");
-      const why = err instanceof Error && err.name !== "AbortError" && err.message !== "Failed to fetch" && err.message !== "Request failed" ? err.message : "The form couldn’t reach the server.";
+      const why = err instanceof Error && err.message ? err.message : "The form couldn’t send just now.";
       setErrorMsg(why);
     }
   };
@@ -142,4 +140,26 @@ export default function ContactForm() {
       </button>
     </form>
   );
+}
+
+// POST JSON with a 15 s timeout; never throws, reports ok, status and any server message.
+async function post(url: string, body: Record<string, string>) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    });
+    const data = await res.json().catch(() => null);
+    // FormSubmit answers 200 with success "false" when it refuses
+    const ok = res.ok && data?.success !== "false" && data?.success !== false;
+    return { ok, status: res.status, error: (data?.error as string) ?? "" };
+  } catch {
+    return { ok: false, status: 0, error: "" };
+  } finally {
+    clearTimeout(timer);
+  }
 }

@@ -25,7 +25,8 @@ export type Arch = {
   /** columns of the diagram, left to right (top to bottom on phones) */
   stages: { label: string; nodes: ArchNode[] }[];
   /** how one request or build moves through it, in order */
-  flow: string[];
+  /** one request, step by step; "at" names the nodes each step touches */
+  flow: { say: string; at: string[] }[];
 };
 
 export type Project = {
@@ -91,11 +92,11 @@ export const projects: Project[] = [
         ] },
       ],
       flow: [
-        "A student picks a batch and branch and opens page one for free.",
-        "Paying goes through Razorpay; the Worker verifies the HMAC-SHA256 signature before unlocking anything.",
-        "Each page is requested as tiles: scrambled, watermarked for that reader, pulled from R2 through the Worker.",
-        "The canvas reader puts the tiles back together on screen, so there is never a file to download.",
-        "450+ Vitest and Playwright tests run in GitHub Actions on every change.",
+        { say: "A student picks a batch and branch and opens page one for free.", at: ["React app"] },
+        { say: "Paying goes through Razorpay; the Worker verifies the HMAC-SHA256 signature before unlocking anything.", at: ["Razorpay", "Cloudflare Workers + Hono", "Webhook fallback", "Supabase"] },
+        { say: "Each page is requested as tiles: scrambled, watermarked for that reader, pulled from R2 through the Worker.", at: ["Cloudflare Workers + Hono", "Tile service", "Cloudflare R2"] },
+        { say: "The canvas reader puts the tiles back together on screen, so there is never a file to download.", at: ["Canvas reader"] },
+        { say: "450+ Vitest and Playwright tests run in GitHub Actions on every change.", at: [] },
       ],
     },
   },
@@ -136,11 +137,11 @@ export const projects: Project[] = [
         ] },
       ],
       flow: [
-        "A .ptx file is lexed and parsed into an AST.",
-        "The type checker rejects anything PTXAS would reject.",
-        "Liveness analysis marks dead definitions; the pass removes them and frees their registers.",
-        "Result on the test kernel: 15 instructions down to 8, 28 registers down to 15.",
-        "Every change is checked against 300 random programs on the simulator, with zero sanitizer errors.",
+        { say: "A .ptx file is lexed and parsed into an AST.", at: ["Lexer", "Recursive-descent parser"] },
+        { say: "The type checker rejects anything PTXAS would reject.", at: ["Type checker"] },
+        { say: "Liveness analysis marks dead definitions; the pass removes them and frees their registers.", at: ["Liveness analysis", "Dead-code + register pass"] },
+        { say: "Result on the test kernel: 15 instructions down to 8, 28 registers down to 15.", at: ["Dead-code + register pass"] },
+        { say: "Every change is checked against 300 random programs on the simulator, with zero sanitizer errors.", at: ["Simulator", "Differential tests"] },
       ],
     },
   },
@@ -186,11 +187,11 @@ export const projects: Project[] = [
         ] },
       ],
       flow: [
-        "A signed-in user submits a task from the React dashboard.",
-        "FastAPI checks the role, then hands the task to the Analyzer.",
-        "Analyzer, Executor, Validator and Reporter pass the work along in order, each step streamed over WebSockets.",
-        "Each agent calls Ollama first and falls back to Gemini if it is down.",
-        "The whole stack ships as Docker containers on Render.",
+        { say: "A signed-in user submits a task from the React dashboard.", at: ["React dashboard"] },
+        { say: "FastAPI checks the role, then hands the task to the Analyzer.", at: ["FastAPI + WebSockets", "RBAC", "Analyzer"] },
+        { say: "Analyzer, Executor, Validator and Reporter pass the work along in order, each step streamed over WebSockets.", at: ["Analyzer", "Executor", "Validator", "Reporter", "FastAPI + WebSockets"] },
+        { say: "Each agent calls Ollama first and falls back to Gemini if it is down.", at: ["Ollama", "Gemini"] },
+        { say: "The whole stack ships as Docker containers on Render.", at: [] },
       ],
     },
   },
@@ -234,11 +235,11 @@ export const projects: Project[] = [
         ] },
       ],
       flow: [
-        "A screen sends an event to its BLoC.",
-        "The BLoC calls a use case, which asks a repository for data.",
-        "The repository serves Hive first and refreshes over Dio; broken images and dropped connections fall back gracefully.",
-        "If a token expires, the interceptor refreshes it once while other requests queue.",
-        "194 products in 24 categories; the release APK is on this page.",
+        { say: "A screen sends an event to its BLoC.", at: ["Flutter screens", "BLoC"] },
+        { say: "The BLoC calls a use case, which asks a repository for data.", at: ["BLoC", "Use cases", "Repositories"] },
+        { say: "The repository serves Hive first and refreshes over Dio; broken images and dropped connections fall back gracefully.", at: ["Repositories", "Hive cache", "Dio + interceptor"] },
+        { say: "If a token expires, the interceptor refreshes it once while other requests queue.", at: ["Dio + interceptor"] },
+        { say: "194 products in 24 categories; the release APK is on this page.", at: ["Entities"] },
       ],
     },
   },
@@ -281,10 +282,10 @@ export const projects: Project[] = [
         ] },
       ],
       flow: [
-        "A student posts a doubt.",
-        "Gemini reads it and tags the subject and difficulty.",
-        "The matching algorithm ranks mentors on who is most likely to solve it.",
-        "The best match gets the doubt; 32,000+ sessions so far, 98% of doubts resolved.",
+        { say: "A student posts a doubt.", at: ["Web app"] },
+        { say: "Gemini reads it and tags the subject and difficulty.", at: ["Node.js + Express", "Gemini analysis"] },
+        { say: "The matching algorithm ranks mentors on who is most likely to solve it.", at: ["Matching algorithm", "MongoDB"] },
+        { say: "The best match gets the doubt; 32,000+ sessions so far, 98% of doubts resolved.", at: ["Mentor"] },
       ],
     },
   },

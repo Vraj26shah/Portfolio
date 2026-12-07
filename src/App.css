@@ -60,8 +60,7 @@
 .hero__top { width: 100%; display: flex; justify-content: space-between; gap: 1rem; color: rgba(244, 241, 234, 0.75); }
 .hero__status { display: inline-flex; align-items: center; gap: 0.6rem; }
 .hero__name { width: 100%; margin: auto 0 0; display: flex; justify-content: center; gap: 0.18em; font-family: var(--f-display); font-variation-settings: "wdth" 151, "opsz" 144; font-weight: 1000; font-size: clamp(4.2rem, 12vw, 13.5rem); line-height: 0.82; letter-spacing: -0.045em; color: #f4f1ea; text-shadow: 0 18px 80px rgba(0, 0, 0, 0.45); }
-.hero__name .shuffle-parent { display: inline-block; white-space: nowrap; font: inherit; letter-spacing: inherit; line-height: inherit; }
-.hero__name .shuffle-parent:last-child { color: var(--accent); }
+
 .hero__line { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0.35em; margin: clamp(0.6rem, 2vh, 1.4rem) 0 clamp(1.4rem, 3.5vh, 2.4rem); font-family: var(--f-display); font-variation-settings: "wdth" 110; font-weight: 600; font-size: clamp(1.5rem, 3.2vw, 3rem); letter-spacing: -0.03em; line-height: 1.1; }
 .hero__rot { display: inline-flex; overflow: hidden; padding: 0.06em 0.4em 0.12em; border-radius: 0.3em; background: var(--accent); color: var(--accent-ink); }
 .hero__bottom { display: flex; flex-direction: column; align-items: center; gap: 1.4rem; }
@@ -200,7 +199,7 @@
 .contact { padding: clamp(100px, 14vh, 160px) 0 clamp(150px, 18vh, 200px); background: var(--accent); color: var(--accent-ink); overflow: hidden; text-align: center; }
 .contact .label { color: var(--accent-ink); }
 .contact__h { font-family: var(--f-display); font-variation-settings: "wdth" 151, "opsz" 144; font-weight: 1000; font-size: clamp(3.6rem, 14vw, 14rem); line-height: 0.82; letter-spacing: -0.06em; margin: 0; }
-.contact__h .shuffle-parent { font: inherit; }
+
 .contact__sub { margin: 1.4rem auto 0; font-size: clamp(1.05rem, 1.5vw, 1.35rem); max-width: 44ch; }
 .contact__mail { display: block; width: max-content; max-width: 100%; margin: clamp(2rem, 6vh, 3.5rem) auto; padding-inline: var(--gutter); font-family: var(--f-display); font-variation-settings: "wdth" 115; font-weight: 800; font-size: clamp(1.6rem, 4.6vw, 5rem); letter-spacing: -0.045em; line-height: 1; background: linear-gradient(var(--accent-ink), var(--accent-ink)) 50% 100% / 0 0.06em no-repeat; transition: background-size 0.6s var(--ease); }
 .contact__mail:hover { background-size: calc(100% - var(--gutter) * 2) 0.06em; }
@@ -416,9 +415,6 @@ main { overflow-x: clip; }
 .arch__link em { position: absolute; inset: 0 auto 0 0; width: 40%; background: var(--tint); animation: arch-pulse 1.6s linear infinite; }
 .arch__foot { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: clamp(1.4rem, 4vw, 4rem); margin-top: clamp(1.6rem, 4vh, 2.8rem); padding-top: clamp(1.4rem, 3vh, 2rem); border-top: 1px solid rgba(255, 255, 255, 0.12); }
 .arch__sub { font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tint); margin-bottom: 0.9rem; }
-.arch__flow { display: grid; gap: 0.7rem; counter-reset: f; }
-.arch__flow li { position: relative; padding-left: 2.3rem; font-size: 1rem; line-height: 1.5; color: rgba(244, 241, 234, 0.9); counter-increment: f; }
-.arch__flow li::before { content: counter(f); position: absolute; left: 0; top: 0; width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center; font-family: var(--f-mono); font-size: 0.75rem; background: var(--tint); color: #0b0b0a; }
 .arch__links { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.2rem; }
 @keyframes arch-in { from { opacity: 0; } }
 @keyframes arch-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
@@ -435,7 +431,9 @@ main { overflow-x: clip; }
 
 /* Floating heading letters */
 .fh__w { display: inline-block; white-space: nowrap; }
-.fh__c { display: inline-block; will-change: transform; }
+.fh__c { display: inline-block; transform-origin: 50% 0; }
+.fh--armed .fh__c { opacity: 0; transform: translate3d(0, 110%, 0) scale(0.8, 1.8); }
+.fh--armed.is-in .fh__c { opacity: 1; transform: none; transition: transform 0.9s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.45s ease-out; transition-delay: calc(var(--i) * 18ms); }
 
 /* Phone hero glow: three blurred blobs that drift on the compositor only. */
 .hero__glow { position: absolute; inset: 0; overflow: hidden; }
@@ -448,3 +446,91 @@ main { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) { .hero__glow i { animation: none; } }
 .media__float { right: 0; }
 .media__float .vis--agents { font-size: 0.62rem; }
+
+/* Band: two pure-CSS marquees, moved on the compositor only. */
+.marquee { overflow: hidden; font-family: var(--f-display); font-variation-settings: "wdth" 125; font-weight: 850; font-size: clamp(2rem, 4.6vw, 4.4rem); line-height: 1.1; letter-spacing: -0.03em; white-space: nowrap; }
+.marquee__track { display: inline-flex; animation: marquee 38s linear infinite; will-change: transform; }
+.marquee--rev .marquee__track { animation-direction: reverse; animation-duration: 46s; }
+.marquee--outline { color: transparent; -webkit-text-stroke: 1.5px var(--accent-ink); }
+@keyframes marquee { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
+@media (prefers-reduced-motion: reduce) { .marquee__track { animation: none; } }
+
+/* Role rotator: all words share one grid cell, only opacity and transform change. */
+.rr { display: inline-grid; overflow: hidden; vertical-align: bottom; }
+.rr__w { grid-area: 1 / 1; text-align: center; white-space: nowrap; opacity: 0; transform: translate3d(0, 105%, 0); transition: transform 0.55s cubic-bezier(0.2, 0.9, 0.2, 1), opacity 0.4s; }
+.rr__w.is-in { opacity: 1; transform: none; }
+.rr__w.is-out { opacity: 0; transform: translate3d(0, -105%, 0); }
+.resume__page, .resume__ghost, .contact__mail, .hero__name, .hero__bottom, .hero__bg { will-change: transform; }
+
+/* Name letters roll up and back (hover, tap, and once on load). */
+.roll { display: inline-block; white-space: nowrap; }
+.roll__c { position: relative; display: inline-block; overflow: hidden; line-height: 1; vertical-align: top; }
+.roll__a, .roll__b { display: block; }
+.roll__b { position: absolute; left: 0; top: 100%; }
+.roll.is-rolling .roll__a, .roll.is-rolling .roll__b { animation: roll-up 0.7s cubic-bezier(0.65, 0, 0.2, 1) both; animation-delay: calc(var(--i) * 0.06s); }
+@keyframes roll-up { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, -100%, 0); } }
+
+/* Hero intro: CSS only, so nothing is measured before the first paint. */
+.hero__rise { animation: hero-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(0.35s + var(--r, 0) * 0.08s); }
+@keyframes hero-rise { from { opacity: 0; transform: translate3d(0, 26px, 0); } }
+@media (prefers-reduced-motion: reduce) { .hero__rise { animation: none; } }
+
+/* How it's built: summary, numbers, guided walk-through driving the diagram. */
+.arch__lead { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(1.2rem, 3vw, 3rem); align-items: center; margin-top: clamp(1.2rem, 3vh, 2rem); }
+.arch__body { font-size: 1.02rem; line-height: 1.6; color: rgba(244, 241, 234, 0.88); max-width: 62ch; }
+.arch__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.arch__facts div { padding: 0.8rem 1rem; border-radius: 14px; background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.arch__facts dt { font-family: var(--f-display); font-variation-settings: "wdth" 118; font-weight: 800; font-size: clamp(1.3rem, 2.2vw, 1.8rem); letter-spacing: -0.03em; color: var(--tint); line-height: 1.05; }
+.arch__facts dd { font-size: 0.8rem; color: rgba(244, 241, 234, 0.72); margin-top: 0.2rem; }
+
+.arch__walk { position: sticky; top: calc(-1 * clamp(1.3rem, 3vw, 2.6rem)); z-index: 2; margin: clamp(1.4rem, 3vh, 2.2rem) calc(-1 * clamp(1.3rem, 3vw, 2.6rem)) 0; padding: 1rem clamp(1.3rem, 3vw, 2.6rem) 1.1rem; background: color-mix(in srgb, var(--ground) 94%, #000); border-block: 1px solid rgba(255, 255, 255, 0.08); }
+.arch__walkbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.arch__walkbar .arch__sub { margin: 0; }
+.arch__ctrl { display: flex; gap: 0.4rem; }
+.arch__ctrl button { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.1); color: #f4f1ea; transition: background 0.2s, color 0.2s; }
+.arch__ctrl button:hover:not(:disabled) { background: var(--tint); color: #0b0b0a; }
+.arch__ctrl button:disabled { opacity: 0.35; }
+.arch__steps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.4rem; margin-top: 0.8rem; }
+.arch__steps button { width: 100%; display: grid; gap: 0.4rem; text-align: left; padding: 0.2rem 0; color: rgba(244, 241, 234, 0.55); font-size: 0.72rem; }
+.arch__steps li.is-on button, .arch__steps li.is-done button { color: var(--tint); }
+.arch__steps i { display: block; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.arch__steps li.is-done i { background: color-mix(in srgb, var(--tint) 60%, transparent); }
+.arch__steps li.is-on i { background: color-mix(in srgb, var(--tint) 35%, transparent); }
+.arch__steps em { display: block; height: 100%; background: var(--tint); transform-origin: 0 50%; animation: arch-fill linear forwards; }
+@keyframes arch-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.arch__say { margin-top: 0.8rem; font-size: clamp(1.05rem, 1.6vw, 1.3rem); line-height: 1.45; color: #f4f1ea; min-height: 2.9em; animation: arch-say 0.45s var(--ease); }
+@keyframes arch-say { from { opacity: 0; transform: translateY(8px); } }
+
+.arch__node { transition: transform 0.3s var(--ease), box-shadow 0.3s, opacity 0.3s, background 0.3s; }
+.arch__stages.has-hit .arch__node { opacity: 0.38; }
+.arch__stages.has-hit .arch__node.is-hit { opacity: 1; background: color-mix(in srgb, var(--tint) 16%, rgba(0, 0, 0, 0.3)); box-shadow: inset 0 0 0 1.5px var(--tint), 0 14px 34px -14px color-mix(in srgb, var(--tint) 70%, transparent); transform: translateY(-2px); }
+.arch__stage.is-on .arch__label { color: #f4f1ea; }
+.arch__foot { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+
+@media (max-width: 899px) {
+  .arch__lead { grid-template-columns: 1fr; }
+  .arch__say { min-height: 4.4em; font-size: 1rem; }
+  .arch__foot { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .arch__say { animation: none; } }
+
+/* Name with the x-ray lens (HeroName.tsx). */
+.hero__name.hn { display: block; position: relative; touch-action: pan-y; }
+.hn__row { display: flex; justify-content: center; gap: 0.18em; }
+.hn__w { display: inline-flex; white-space: nowrap; }
+.hn__base .hn__w:last-child { color: var(--accent); }
+.hn__c { display: inline-block; animation: hn-in 1s cubic-bezier(0.2, 0.9, 0.2, 1) both; animation-delay: calc(0.12s + var(--k) * 0.05s); }
+@keyframes hn-in { from { opacity: 0; transform: translate3d(0, 35%, 0) scaleY(1.4); } }
+.hn__g { display: inline-block; transform-origin: 50% 100%; will-change: transform; }
+.hn__lens { position: absolute; left: 0; top: 0; border-radius: 50%; overflow: hidden; opacity: 0; pointer-events: none; z-index: 2; will-change: transform, opacity;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 90, 31, 0.16) 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(90deg, rgba(255, 90, 31, 0.16) 0 1px, transparent 1px 24px),
+    radial-gradient(circle, #121110 0%, #0b0a09 70%);
+  box-shadow: 0 0 0 1.5px rgba(255, 90, 31, 0.85), 0 0 50px rgba(255, 90, 31, 0.35), inset 0 0 40px rgba(255, 90, 31, 0.28); }
+.hn__lens::after { content: ""; position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px; z-index: 1;
+  background: linear-gradient(#ff5a1f, #ff5a1f) center / 100% 1.5px no-repeat, linear-gradient(#ff5a1f, #ff5a1f) center / 1.5px 100% no-repeat; }
+.hn__lensin { position: absolute; left: 0; top: 0; will-change: transform; color: transparent; -webkit-text-stroke: 2px #f4f1ea; text-shadow: none; }
+.hn__lensin .hn__w:last-child { -webkit-text-stroke-color: #ff5a1f; }
+@media (max-width: 899px) { .hn__row { flex-direction: column; align-items: center; gap: 0; } }
+@media (prefers-reduced-motion: reduce) { .hn__c { animation: none; } .hn__lens { display: none; } }

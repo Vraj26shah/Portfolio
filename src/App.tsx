@@ -11,17 +11,16 @@ import TargetCursor from "./components/bits/TargetCursor";
 import ContactForm from "./components/ContactForm";
 import { visuals } from "./components/Visuals";
 import ClickSpark from "./components/bits/ClickSpark";
-import ScrollVelocity from "./components/bits/ScrollVelocity";
-import CountUp from "./components/bits/CountUp";
+import Counter from "./components/Counter";
 import SpotlightCard from "./components/bits/SpotlightCard";
 import Dock from "./components/bits/Dock";
 import SkillBalls from "./components/SkillBalls";
 import FloatHeading from "./components/FloatHeading";
-import Shuffle from "./components/bits/Shuffle";
+import RollWord from "./components/RollWord";
 import Magnet from "./components/bits/Magnet";
 import {
   APK_URL, archive, EMAIL, experience, papers, projects, RESUME_URL, socials, toolbox, type Project, roles } from "./data";
-import { bindDepthLayers, prefersReduced, scrollToHash } from "./motion";
+import { bindDepthLayers, prefersReduced, scrollToHash, afterPaint, keepTriggersFresh } from "./motion";
 import "./App.css";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -61,9 +60,11 @@ function Media({ p }: { p: Project }) {
 }
 
 function Bento() {
-  const [t, setT] = useState("");
+  // The clock writes its text directly, so the cards never re-render while you scroll.
+  const clock = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    const f = () => setT(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date()));
+    const fmt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
+    const f = () => { const s = fmt.format(new Date()); if (clock.current && clock.current.textContent !== s) clock.current.textContent = s; };
     f();
     const id = setInterval(f, 20000);
     return () => clearInterval(id);
@@ -73,10 +74,10 @@ function Bento() {
     <div className="bento">
       <SpotlightCard className={`${card} bento--big`} spotlightColor="rgba(255,90,31,.28)" theme="dark">
         <span className="mono bento__k">Founder · since Sep 2023</span>
-        <p className="bento__huge"><CountUp to={500} duration={2} suffix="+" /></p>
+        <p className="bento__huge"><Counter to={500} duration={2} suffix="+" /></p>
         <p className="bento__t">students pay for notes on ScholarStack, a marketplace I built and still run alone.</p>
         <div className="bento__row">
-          <span><b><CountUp to={10000} duration={2} separator="," prefix="₹" suffix="+" /></b> a month</span>
+          <span><b><Counter to={10000} duration={2} separator="," prefix="₹" suffix="+" /></b> a month</span>
           <span><b>99%+</b> uptime</span>
           <span><b>0</b> files downloaded</span>
         </div>
@@ -88,7 +89,7 @@ function Bento() {
       </SpotlightCard>
       <SpotlightCard className={card} spotlightColor="rgba(47,107,255,.3)" theme="dark">
         <span className="mono bento__k">VIT Bhopal · B.Tech CSE</span>
-        <p className="bento__big"><CountUp to={8.56} decimals={2} duration={1.6} /></p>
+        <p className="bento__big"><Counter to={8.56} decimals={2} duration={1.6} /></p>
         <p className="bento__t">CGPA, graduating 2027.</p>
       </SpotlightCard>
       <SpotlightCard className={card} spotlightColor="rgba(255,90,31,.25)" theme="dark">
@@ -98,13 +99,13 @@ function Bento() {
       </SpotlightCard>
       <SpotlightCard className={card} spotlightColor="rgba(60,207,122,.25)" theme="dark">
         <span className="mono bento__k">Bhopal, India</span>
-        <p className="bento__big tabular">{t}</p>
+        <p ref={clock} className="bento__big tabular" />
         <p className="bento__t">My local time, IST.</p>
       </SpotlightCard>
       <a className="bento__link" href={social("Medium")} target="_blank" rel="noreferrer">
         <SpotlightCard className={`${card} bento--wide`} spotlightColor="rgba(255,255,255,.18)" theme="dark">
           <span className="mono bento__k">Writing</span>
-          <p className="bento__mid"><CountUp to={40} duration={1.4} suffix="+" /> articles · 2 papers</p>
+          <p className="bento__mid"><Counter to={40} duration={1.4} suffix="+" /> articles · 2 papers</p>
           <p className="bento__t">On systems and software architecture, on Medium. Read them <FiArrowUpRight /></p>
         </SpotlightCard>
       </a>
@@ -130,8 +131,11 @@ export default function App() {
   }, []);
 
   useGSAP(
-    () => {
+    (ctx) => {
       if (prefersReduced()) return;
+      let cleanup = () => {};
+      const stopFresh = keepTriggersFresh();
+      const cancel = afterPaint(() => ctx.add(() => {
       bindDepthLayers(root.current!);
 
       // Stacked project cards: each one shrinks back as the next slides over it.
@@ -202,7 +206,9 @@ export default function App() {
       gsap.fromTo(".resume__ghost", { y: 60 }, { y: -160, ease: "none", scrollTrigger: { trigger: ".resume", start: "top bottom", end: "bottom top", scrub: true } });
       gsap.fromTo(".contact__mail", { xPercent: 12 }, { xPercent: 0, ease: "none", scrollTrigger: { trigger: ".contact", start: "top bottom", end: "top 25%", scrub: true } });
       ScrollTrigger.refresh();
-      return () => { mm.revert(); ScrollTrigger.removeEventListener("refreshInit", setTops); };
+      cleanup = () => { mm.revert(); ScrollTrigger.removeEventListener("refreshInit", setTops); };
+      }));
+      return () => { cancel(); stopFresh(); cleanup(); };
     },
     { scope: root },
   );
@@ -238,7 +244,14 @@ export default function App() {
           <Hero />
 
           <div className="band" aria-hidden="true">
-            <ScrollVelocity texts={["ScholarStack ✦ ptxlite ✦ AgentForge ✦ ShopSphere ✦ Father’s Advice ✦", "C++ ✦ TypeScript ✦ Python ✦ Dart ✦ Flutter ✦ FastAPI ✦ Cloudflare ✦"]} velocity={55} numCopies={6} outlineAlternate className="band__text" />
+            {[
+              "ScholarStack ✦ ptxlite ✦ AgentForge ✦ ShopSphere ✦ Father’s Advice ✦",
+              "C++ ✦ TypeScript ✦ Python ✦ Dart ✦ Flutter ✦ FastAPI ✦ Cloudflare ✦",
+            ].map((t, i) => (
+              <div key={t} className={`marquee${i ? " marquee--rev marquee--outline" : ""}`}>
+                <div className="marquee__track">{[0, 1, 2, 3].map((k) => <span key={k}>{t}&nbsp;</span>)}</div>
+              </div>
+            ))}
           </div>
 
           <section id="about" className="about">
@@ -394,8 +407,8 @@ export default function App() {
           <section id="contact" className="contact">
             <div className="wrap">
               <p className="mono label">Contact</p>
-              <h2 className="contact__h">
-                <Shuffle text="LET'S TALK" tag="span" shuffleDirection="right" duration={0.4} shuffleTimes={2} triggerOnHover loop={false} />
+              <h2 className="contact__h" aria-label="Let’s talk">
+                <RollWord text="LET’S" delay={150} /> <RollWord text="TALK" delay={150} />
               </h2>
               <p className="contact__sub">Hiring for engineering, full-stack, backend, mobile or AI work? The form goes straight to my inbox, and you get a copy.</p>
             </div>

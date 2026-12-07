@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toolbox } from "../data";
 
-type Ball = { x: number; y: number; vx: number; vy: number; r: number; i: number; a: number };
+type Ball = { x: number; y: number; vx: number; vy: number; r: number; i: number; a: number; wait: number };
 type Item = { name: string; icon?: string; group: string };
 
 const GROUPS = toolbox.filter((g) => g.group !== "Ideas I use");
@@ -35,12 +35,43 @@ export default function SkillBalls() {
     const pointer = { x: -999, y: -999, vx: 0, vy: 0, t: 0, grab: -1, inside: false, ox: 0, oy: 0 };
 
     // Icons rasterised once into small offscreen canvases.
+    // Each logo is rasterised once into a small bitmap at ball size; drawing a vector image every
+    // frame would re-render the SVG 60 times a second.
+    const sprites: (HTMLCanvasElement | null)[] = items.map(() => null);
+    const sprite = (i: number, size: number) => {
+      const im = imgs[i];
+      if (!im || !im.complete || !im.naturalWidth) return null;
+      const px = Math.round(size * dpr);
+      let sp = sprites[i];
+      if (!sp || sp.width !== px) {
+        sp = document.createElement("canvas");
+        sp.width = sp.height = px;
+        sp.getContext("2d")!.drawImage(im, 0, 0, px, px);
+        sprites[i] = sp;
+      }
+      return sp;
+    };
+    // Ball shading also rendered once per size, then stamped.
+    let shade: HTMLCanvasElement | null = null;
+    const ballSprite = (r: number) => {
+      const px = Math.round(r * 2 * dpr);
+      if (shade && shade.width === px) return shade;
+      shade = document.createElement("canvas");
+      shade.width = shade.height = px;
+      const g2 = shade.getContext("2d")!;
+      g2.scale(dpr, dpr);
+      const g = g2.createRadialGradient(r * 0.65, r * 0.6, r * 0.1, r, r, r);
+      g.addColorStop(0, "#ffffff"); g.addColorStop(0.6, "#ebe6da"); g.addColorStop(1, "#b7b0a0");
+      g2.fillStyle = g; g2.beginPath(); g2.arc(r, r, r, 0, Math.PI * 2); g2.fill();
+      return shade;
+    };
+
     const imgs: (HTMLImageElement | null)[] = items.map((t) => {
       if (!t.icon) return null;
       const im = new Image();
       im.decoding = "async";
       im.src = `/icons/${t.icon}.svg`;
-      im.onload = () => wake();
+      im.onload = () => { if (started) sprite(items.indexOf(t), R * 1.02); wake(); };
       return im;
     });
 
@@ -55,14 +86,30 @@ export default function SkillBalls() {
       if (area < items.length) R = Math.max(20, Math.floor(R * Math.sqrt(area / items.length)));
     };
 
+    // Balls are released one after another from just above the pit, at random spots, with a little
+    // sideways drift and spin, so they tumble in instead of landing all at once.
     const place = (drop: boolean) => {
       const cols = Math.max(1, Math.floor(W / (R * 2.05)));
-      balls = items.map((_, i) => ({
-        i, r: R, a: 0,
-        x: R + ((i % cols) + 0.5) * ((W - 2 * R) / cols),
-        y: drop ? -R - Math.floor(i / cols) * R * 2.2 - Math.random() * 140 : H - R - Math.floor(i / cols) * R * 1.9,
-        vx: (Math.random() - 0.5) * 60, vy: 0,
-      }));
+      const order = items.map((_, i) => i).sort(() => Math.random() - 0.5);
+      balls = items.map((_, i) => {
+        const k = order.indexOf(i);
+        return {
+          i, r: R, a: Math.random() * Math.PI * 2,
+          x: drop ? R + Math.random() * (W - 2 * R) : R + ((i % cols) + 0.5) * ((W - 2 * R) / cols),
+          y: drop ? -R - 4 : H - R - Math.floor(i / cols) * R * 1.9,
+          vx: drop ? (Math.random() - 0.5) * 160 : 0, vy: drop ? 120 + Math.random() * 80 : 0,
+          wait: drop ? 0.25 + k * 0.07 : 0,
+        };
+      });
+    };
+
+    // After a layout change the balls stay where they are, scaled into the new box; nothing jumps.
+    const refit = (oldW: number, oldH: number) => {
+      for (const b of balls) {
+        b.x = Math.min(W - b.r, Math.max(b.r, (b.x / (oldW || W)) * W));
+        b.y = Math.min(H - b.r, b.y + (H - oldH));
+        b.r = R;
+      }
     };
 
     const draw = () => {
@@ -76,16 +123,13 @@ export default function SkillBalls() {
         ctx.fillStyle = "rgba(0,0,0,0.35)";
         ctx.beginPath(); ctx.ellipse(b.x + 3, b.y + b.r * 0.9, b.r * 0.8, b.r * 0.22, 0, 0, Math.PI * 2); ctx.fill();
         // ball
-        const g = ctx.createRadialGradient(b.x - b.r * 0.35, b.y - b.r * 0.4, b.r * 0.1, b.x, b.y, b.r);
-        g.addColorStop(0, "#ffffff"); g.addColorStop(0.6, "#ebe6da"); g.addColorStop(1, "#b7b0a0");
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
-        if (act && !dim) { ctx.lineWidth = 3; ctx.strokeStyle = "#ff5a1f"; ctx.stroke(); }
-        const im = imgs[b.i];
-        if (im && im.complete && im.naturalWidth) {
-          const s = b.r * 1.02;
+        ctx.drawImage(ballSprite(b.r), b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
+        if (act && !dim) { ctx.lineWidth = 3; ctx.strokeStyle = "#ff5a1f"; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke(); }
+        const s = b.r * 1.02;
+        const sp = sprite(b.i, s);
+        if (sp) {
           ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a);
-          ctx.drawImage(im, -s / 2, -s / 2, s, s);
+          ctx.drawImage(sp, -s / 2, -s / 2, s, s);
           ctx.restore();
         } else {
           ctx.fillStyle = "#14130f";
@@ -114,10 +158,11 @@ export default function SkillBalls() {
 
     // Physics in seconds, with fixed substeps so it feels the same at 60 Hz and 144 Hz.
     const physics = (dt: number) => {
-      const G = 2000, SUB = 3, h = dt / SUB;
+      const G = 1500, SUB = 3, h = dt / SUB;
       const WALL = 0.72, FLOOR = 0.55, BALL = 0.78, AIR = Math.pow(0.6, h); // restitution, air drag per second
       for (let s = 0; s < SUB; s++) {
         for (const b of balls) {
+          if (b.wait > 0) { b.wait -= h; continue; }
           b.vy += G * h;
           b.vx *= AIR; b.vy *= AIR;
           if (pointer.inside && pointer.grab < 0) {
@@ -150,8 +195,10 @@ export default function SkillBalls() {
         }
         for (let i = 0; i < balls.length; i++) {
           const a = balls[i];
+          if (a.wait > 0) continue;
           for (let j = i + 1; j < balls.length; j++) {
             const c = balls[j];
+            if (c.wait > 0) continue;
             const dx = c.x - a.x, dy = c.y - a.y, min = a.r + c.r;
             if (Math.abs(dx) > min || Math.abs(dy) > min) continue;
             const d2 = dx * dx + dy * dy;
@@ -179,7 +226,8 @@ export default function SkillBalls() {
       draw();
       let energy = 0;
       for (const b of balls) energy += Math.abs(b.vx) + Math.abs(b.vy);
-      calm = energy / balls.length < 4 && pointer.grab < 0 ? calm + 1 : 0;
+      const queued = balls.some((b) => b.wait > 0);
+      calm = !queued && energy / balls.length < 4 && pointer.grab < 0 ? calm + 1 : 0;
       pointer.vx *= 0.82; pointer.vy *= 0.82;
       raf = visible && calm < 40 ? requestAnimationFrame(frame) : 0;
     };
@@ -206,7 +254,8 @@ export default function SkillBalls() {
     const ro = new ResizeObserver(() => {
       const w = canvas.clientWidth;
       if (!started || Math.abs(w - rw) < 2) { rw = w; return; }
-      rw = w; resize(); place(false); draw(); wake();
+      const ow = W, oh = H;
+      rw = w; resize(); refit(ow, oh); draw(); wake();
     });
     ro.observe(canvas);
 
