@@ -3,13 +3,31 @@ import nodemailer from "nodemailer";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Light rate limit: a warm function instance remembers recent senders for ten minutes.
+const recent = new Map<string, number[]>();
+const WINDOW = 10 * 60 * 1000, LIMIT = 3;
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") {
     res.status(405).json({ error: "Method not allowed" });
     return;
   }
 
-  const { name, email, message } = (req.body ?? {}) as Record<string, unknown>;
+  const { name, email, message, company } = (req.body ?? {}) as Record<string, unknown>;
+
+  // Bots fill the hidden "company" field; pretend success and send nothing.
+  if (typeof company === "string" && company.trim()) {
+    res.status(200).json({ ok: true });
+    return;
+  }
+
+  const ip = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() || "unknown";
+  const now = Date.now();
+  const hits = (recent.get(ip) ?? []).filter((t) => now - t < WINDOW);
+  if (hits.length >= LIMIT) {
+    res.status(429).json({ error: "That’s a few messages in a row. Please wait a few minutes, or email me directly." });
+    return;
+  }
 
   if (
     typeof name !== "string" || !name.trim() ||
@@ -28,7 +46,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
-  const safeName = name.trim().slice(0, 200);
+  hits.push(now);
+  recent.set(ip, hits);
+
+  const safeName = name.trim().replace(/[\r\n]+/g, " ").slice(0, 200);
   const safeMessage = message.trim().slice(0, 5000);
 
   const transporter = nodemailer.createTransport({

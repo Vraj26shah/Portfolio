@@ -127,3 +127,5 @@
 .contact-form__done { display: flex; gap: 1rem; align-items: flex-start; padding: 1.4rem; border-radius: 14px; background: rgba(255, 255, 255, 0.25); font-size: 1.05rem; }
 .contact-form__done-icon { flex: none; width: 26px; height: 26px; }
 
+.contact-form__trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.contact-form__error a { text-decoration: underline; font-weight: 600; }

@@ -319,6 +319,13 @@ const TargetCursor = ({
       const inside = insideScope(pointer.x, pointer.y, event.target as Element | null);
       if (inside !== pointer.inside) {
         pointer.inside = inside;
+        if (inside) {
+          // Coming back into the page: show the cursor at the mouse at once. The native arrow is
+          // hidden in the same frame, so there is never a moment with no cursor at all.
+          presence.x = 1; presence.v = 0;
+          pointer.seen = false;
+          last = 0;
+        }
         hideCursor();
       }
       lockOn(inside ? findTarget(pointer.x, pointer.y, event.target as Element | null) : null);

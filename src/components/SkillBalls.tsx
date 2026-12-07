@@ -121,10 +121,12 @@ export default function SkillBalls() {
           b.vy += G * h;
           b.vx *= AIR; b.vy *= AIR;
           if (pointer.inside && pointer.grab < 0) {
-            const dx = b.x - pointer.x, dy = b.y - pointer.y, d = Math.hypot(dx, dy), reach = b.r + 22;
-            if (d < reach && d > 0) {
-              const k = (1 - d / reach) * 2600 * h;
-              b.vx += (dx / d) * k + pointer.vx * 0.04; b.vy += (dy / d) * k + pointer.vy * 0.04;
+            // The hand only nudges a ball it actually brushes, in proportion to how fast it moves.
+            const dx = b.x - pointer.x, dy = b.y - pointer.y, d = Math.hypot(dx, dy), reach = b.r + 4;
+            const speed = Math.min(1500, Math.hypot(pointer.vx, pointer.vy));
+            if (d < reach && d > 0 && speed > 40) {
+              const k = (1 - d / reach) * speed * 2.2 * h;
+              b.vx += (dx / d) * k * 0.6 + pointer.vx * k * 0.0016; b.vy += (dy / d) * k * 0.6 + pointer.vy * k * 0.0016;
             }
           }
           b.x += b.vx * h; b.y += b.vy * h;
@@ -143,8 +145,8 @@ export default function SkillBalls() {
           // A soft spring towards the hand, so a held ball swings and lags a little like a real one.
           const g = balls[pointer.grab];
           const kx = (pointer.x - pointer.ox - g.x), ky = (pointer.y - pointer.oy - g.y);
-          g.vx += (kx * 260 - g.vx * 22) * h;
-          g.vy += (ky * 260 - g.vy * 22) * h - G * h;
+          g.vx += (kx * 90 - g.vx * 11) * h;
+          g.vy += (ky * 90 - g.vy * 11) * h - G * h * 0.85;
         }
         for (let i = 0; i < balls.length; i++) {
           const a = balls[i];
@@ -178,6 +180,7 @@ export default function SkillBalls() {
       let energy = 0;
       for (const b of balls) energy += Math.abs(b.vx) + Math.abs(b.vy);
       calm = energy / balls.length < 4 && pointer.grab < 0 ? calm + 1 : 0;
+      pointer.vx *= 0.82; pointer.vy *= 0.82;
       raf = visible && calm < 40 ? requestAnimationFrame(frame) : 0;
     };
 
@@ -241,8 +244,8 @@ export default function SkillBalls() {
     const onUp = () => {
       if (pointer.grab >= 0) {
         // Let go: the ball keeps the hand's speed, so a flick throws it.
-        const g = balls[pointer.grab], cap = 4200;
-        g.vx = Math.max(-cap, Math.min(cap, pointer.vx)); g.vy = Math.max(-cap, Math.min(cap, pointer.vy));
+        const g = balls[pointer.grab], cap = 2600;
+        g.vx = Math.max(-cap, Math.min(cap, (g.vx + pointer.vx * 0.7) / 1.7 * 1.2)); g.vy = Math.max(-cap, Math.min(cap, (g.vy + pointer.vy * 0.7) / 1.7 * 1.2));
       }
       pointer.grab = -1; canvas.style.cursor = ""; wake();
     };
@@ -267,7 +270,7 @@ export default function SkillBalls() {
 
     api.current = {
       wake,
-      shake: () => { for (const b of balls) { b.vy -= 900 + Math.random() * 700; b.vx += (Math.random() - 0.5) * 900; } wake(); },
+      shake: () => { for (const b of balls) { b.vy -= 650 + Math.random() * 500; b.vx += (Math.random() - 0.5) * 600; } wake(); },
     };
 
     return () => {
