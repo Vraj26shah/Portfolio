@@ -4,20 +4,18 @@ The personal portfolio of Vraj Shah, a computer science student and full-stack, 
 
 ## Highlights
 
-- Project case studies for ScholarStack, MediGuard, a secure workflow platform, a DevOps engineering lab, network traffic analysis, mentorship research, and a timetable maker
-- Experience at Inspira and as the founder of ScholarStack
-- Interactive 3D technology stack built with React Three Fiber, Drei, Three.js, and Rapier
-- GSAP-powered scrolling, reveals, pinned project storytelling, and responsive navigation
-- Resume preview, research-paper links, certifications, and social/contact links
-- Responsive layouts, reduced-motion support, and mobile-friendly interaction patterns
+- Five project chapters (ScholarStack, ptxlite, AgentForge, ShopSphere, Father's Advice), each with a live HTML picture of the product instead of a screenshot
+- Hero name built from tiles that arrive scrambled and settle, a nod to ScholarStack's tile reader
+- Layered scroll parallax (GSAP ScrollTrigger) and pointer parallax, with Lenis smooth scrolling on desktop and native scrolling on touch
+- Interactive pieces from React Bits: ClickSpark, Magnet, DecryptedText, ScrollVelocity, CountUp, SpotlightCard
+- Résumé PDF served from `public/`, contact form backed by a Vercel function
+- Responsive down to 320px; everything rests under `prefers-reduced-motion`
 
 ## Tech stack
 
-- React 18 and TypeScript
-- Vite
-- GSAP and ScrollTrigger
-- Three.js, React Three Fiber, Drei, and Rapier
-- React Icons and modern CSS
+- React 18 and TypeScript, Vite
+- GSAP + ScrollTrigger, Lenis, Motion (for the React Bits components)
+- React Icons, plain CSS
 
 ## Run locally
 
@@ -43,18 +41,27 @@ npm run preview  # preview the production build
 
 ```text
 src/
-  App.tsx                 # page content, sections, and interactions
-  App.css                 # portfolio layout and responsive styling
+  App.tsx            # page sections and scroll choreography
+  App.css            # all section styles and breakpoints
+  index.css          # tokens: colours, fonts, spacing
+  data.ts            # every word on the page (projects, experience, skills)
+  motion.ts          # Lenis, pointer parallax, data-depth parallax helper
   components/
-    TechStack.tsx         # lazy-loaded interactive 3D technology section
-    ParallaxBackground.tsx
+    Hero.tsx         # tile-name hero
+    Visuals.tsx      # live HTML pictures for each project
+    Lightbox.tsx     # architecture diagram viewer
+    ContactForm.tsx
+    bits/            # React Bits components (reactbits.dev)
 public/
-  project-screenshot-*    # project imagery and diagrams
+  Vraj_Shah_Resume.pdf
+  icons/             # tool logos, stored locally
+  project-screenshot-*.svg   # architecture diagrams
+api/contact.ts       # Vercel serverless function for the form
 ```
 
 ## Customising content
 
-The portfolio content is kept in `src/App.tsx`. Update the project, experience, certification, research-paper, and social-link data there. Project screenshots live in `public/`. The resume button and embedded preview use Google Drive links; replace both links together when publishing a new resume.
+All content is in `src/data.ts`. To publish a new résumé, replace `public/Vraj_Shah_Resume.pdf` with a file of the same name.
 
 ## Contact form
 

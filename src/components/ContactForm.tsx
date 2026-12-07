@@ -103,7 +103,7 @@ export default function ContactForm() {
         </p>
       )}
 
-      <button className="button button--primary contact-form__submit" type="submit" disabled={status === "loading"}>
+      <button className="btn btn--solid contact-form__submit" type="submit" disabled={status === "loading"}>
         {status === "loading" ? (
           <>
             <FiLoader className="contact-form__spinner" /> Sending…
