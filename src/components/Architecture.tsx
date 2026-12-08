@@ -194,16 +194,16 @@ export default function Architecture({ project: p, onClose }: Props) {
           <svg className="sl__wires" width={geo.w} height={geo.h} aria-hidden="true">
             <defs>
               <marker id="sl-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                <path d="M0,0 L10,5 L0,10 z" style={{ fill: "var(--tint)" }} />
+                <path d="M0,0 L10,5 L0,10 z" fill="#c2410c" />
               </marker>
               <marker id="sl-a-dim" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                <path d="M0,0 L10,5 L0,10 z" fill="rgba(244,241,234,0.35)" />
+                <path d="M0,0 L10,5 L0,10 z" fill="#1d1c1a" />
               </marker>
             </defs>
             {geo.links.map((l) => <path key={`l${l.i}`} d={l.d} className={`sl__link${l.i === at ? " is-on" : ""}`} markerEnd="url(#sl-a-dim)" />)}
             {geo.edges.map((e) => (
               <path key={`e${e.i}`} d={e.d} className={`sl__wire${e.i === at ? " is-run" : e.i < at ? " is-done" : ""}`}
-                markerEnd={e.i <= at ? "url(#sl-a)" : "url(#sl-a-dim)"} />
+                markerEnd={e.i === at ? "url(#sl-a)" : "url(#sl-a-dim)"} />
             ))}
           </svg>
           {geo.edges.map((e) => e.label && (
