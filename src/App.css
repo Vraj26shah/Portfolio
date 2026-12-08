@@ -793,3 +793,47 @@ main { overflow-x: clip; }
 .sl__now .fc__ctrl .fc__play:hover { background: #33312d !important; }
 .sl__now .fc__bar i { background: rgba(29, 28, 26, 0.15); }
 .sl__now .fc__bar i.on { background: #c2410c; }
+
+/* Architecture map: the real parts of the repository, layer by layer, on the same paper as the flowchart. */
+.map__sheet { border: 2px solid #1d1c1a; border-radius: 14px; overflow: hidden; color: #1d1c1a;
+  background: linear-gradient(rgba(29, 28, 26, 0.055) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgba(29, 28, 26, 0.055) 1px, transparent 1px) 0 0 / 24px 24px, #f6f2e9; }
+.map__layer { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 1rem; padding: 1rem 1rem 1.1rem; border-top: 1.5px dashed rgba(29, 28, 26, 0.28); }
+.map__layer:first-child { border-top: 0; }
+.map__layer:nth-child(even) { background: rgba(29, 28, 26, 0.025); }
+.map__name { font-weight: 700; font-size: 0.95rem; line-height: 1.25; padding-top: 0.5rem; }
+.map__parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.75rem; }
+.map__parts li { display: grid; gap: 0.25rem; align-content: start; padding: 0.7rem 0.8rem; background: #fffdf8; border: 2px solid #1d1c1a; border-radius: 10px; box-shadow: 3px 3px 0 #1d1c1a; }
+.map__parts b { font-weight: 700; font-size: 0.92rem; line-height: 1.25; }
+.map__parts span { font-size: 0.8rem; line-height: 1.45; color: #4a463e; }
+.map__limits { margin-top: 0.8rem; font-size: 0.88rem; line-height: 1.5; color: rgba(244, 241, 234, 0.75); }
+.map__limits b { color: var(--tint); font-weight: 600; }
+/* long flows scroll sideways instead of squeezing the boxes */
+.sl__scroll { overflow-x: auto; border-radius: 14px; scrollbar-width: thin; }
+.sl { min-width: calc(9.5rem + var(--cols) * 9.6rem); }
+@media (max-width: 899px) {
+  .sl__scroll { display: none; }
+  .map__layer { grid-template-columns: 1fr; gap: 0.6rem; }
+  .map__name { padding-top: 0; font-family: var(--f-hand); font-size: 1.35rem; color: #c2410c; }
+  .map__parts { grid-template-columns: 1fr; }
+}
+
+/* Writing: each paper carries its status, a pulsing dot while it is being published. */
+.paper__tag { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.7rem; }
+.paper__status { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.6rem; border-radius: 999px; font-style: normal; font-size: 0.7rem; letter-spacing: 0.04em; text-transform: uppercase; color: #f4c062; background: rgba(244, 192, 98, 0.12); box-shadow: inset 0 0 0 1px rgba(244, 192, 98, 0.35); }
+.paper__status i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: paper-pulse 1.6s ease-in-out infinite; }
+@keyframes paper-pulse { 50% { opacity: 0.3; transform: scale(0.7); } }
+@media (prefers-reduced-motion: reduce) { .paper__status i { animation: none; } }
+@media (max-width: 899px) {
+  .map__layer { padding: 0.8rem 0.75rem 0.9rem; }
+  .map__parts { gap: 0.5rem; }
+  .map__parts li { padding: 0.55rem 0.7rem; box-shadow: 2px 2px 0 #1d1c1a; border-width: 1.5px; }
+  .map__parts b { font-size: 0.86rem; }
+  .map__parts span { font-size: 0.76rem; line-height: 1.4; }
+}
+.sl__scroll { position: relative; }
+.sl__scroll.is-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 4rem), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 4rem), transparent); }
+.sl__scroll.is-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 4rem); mask-image: linear-gradient(90deg, transparent, #000 4rem); }
+.sl__scroll.is-l.is-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 4rem, #000 calc(100% - 4rem), transparent); mask-image: linear-gradient(90deg, transparent, #000 4rem, #000 calc(100% - 4rem), transparent); }
+.sl__hint { margin: -0.3rem 0 0.6rem; text-align: right; font-size: 0.72rem; color: rgba(244, 241, 234, 0.6); }
+@media (max-width: 899px) { .sl__hint { display: none; } }

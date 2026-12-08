@@ -117,7 +117,7 @@ function Bento() {
       <a className="bento__link" href={social("Medium")} target="_blank" rel="noreferrer">
         <SpotlightCard className={`${card} bento--wide`} spotlightColor="rgba(255,255,255,.18)" theme="dark">
           <span className="mono bento__k">Writing</span>
-          <p className="bento__mid"><Counter to={40} duration={1.4} suffix="+" /> articles · 2 papers</p>
+          <p className="bento__mid"><Counter to={40} duration={1.4} suffix="+" /> articles · 2 papers in publication</p>
           <p className="bento__t">On systems and software architecture, on Medium. Read them <FiArrowUpRight /></p>
         </SpotlightCard>
       </a>
@@ -385,9 +385,9 @@ export default function App() {
               <div className="papers">
                 {papers.map((p, i) => (
                   <a key={p.href} className="paper cursor-target" href={p.href} target="_blank" rel="noreferrer">
-                    <span className="mono">Paper 0{i + 1} · peer-reviewed</span>
+                    <span className="mono paper__tag">Paper 0{i + 1} <em className="paper__status"><i aria-hidden="true" />In publication</em></span>
                     <strong>{p.title}</strong>
-                    <span className="paper__go">Read the paper <FiArrowUpRight /></span>
+                    <span className="paper__go">Read the manuscript <FiArrowUpRight /></span>
                   </a>
                 ))}
                 <a className="paper paper--medium cursor-target" href={social("Medium")} target="_blank" rel="noreferrer">

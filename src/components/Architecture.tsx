@@ -128,6 +128,21 @@ export default function Architecture({ project: p, onClose }: Props) {
     return () => ro.disconnect();
   }, [measure]);
 
+  // Long flows scroll sideways: keep the active step in view, and show which edges still hide steps.
+  const scroller = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ l: false, r: false });
+  const readEdges = useCallback(() => {
+    const s = scroller.current;
+    if (s) setEdges({ l: s.scrollLeft > 4, r: s.scrollLeft + s.clientWidth < s.scrollWidth - 4 });
+  }, []);
+  useEffect(() => {
+    readEdges();
+    const s = scroller.current, b = boxes.current[at];
+    if (!s || !b || s.scrollWidth <= s.clientWidth) return;
+    const left = b.getBoundingClientRect().left - s.getBoundingClientRect().left + s.scrollLeft;
+    s.scrollTo({ left: Math.max(0, left - s.clientWidth / 2 + b.offsetWidth / 2), behavior: "smooth" });
+  }, [at, geo.w, readEdges]);
+
   const state = (i: number) => (i === at ? " is-on" : i < at ? " is-done" : "");
 
   return (
@@ -148,8 +163,28 @@ export default function Architecture({ project: p, onClose }: Props) {
           {p.facts.map((f) => <div key={f.label}><dd>{f.value}</dd><dt>{f.label}</dt></div>)}
         </dl>
 
+        <section className="map" aria-label="Architecture">
+          <div className="arch__charthead">
+            <h3 className="mono arch__sub">Architecture</h3>
+            <p>Every part in the repository, layer by layer.</p>
+          </div>
+          <div className="map__sheet">
+            {p.arch.system.map((l) => (
+              <div key={l.layer} className="map__layer">
+                <p className="map__name">{l.layer}</p>
+                <ul className="map__parts">
+                  {l.parts.map((part) => <li key={part.name}><b>{part.name}</b><span>{part.note}</span></li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+          {p.arch.limits && (
+            <p className="map__limits"><b>Known limits:</b> {p.arch.limits.join(" · ")}</p>
+          )}
+        </section>
+
         <div className="arch__charthead">
-          <h3 className="mono arch__sub">How it works</h3>
+          <h3 className="mono arch__sub">One request, step by step</h3>
           <p>{p.arch.intro}</p>
           <ul className="sl__key" aria-label="Legend">
             <li><i className="k-pill" />Start / end</li>
@@ -161,6 +196,8 @@ export default function Architecture({ project: p, onClose }: Props) {
         </div>
 
         {/* Desktop: swimlanes, one row per part of the system, steps left to right */}
+        {edges.l || edges.r ? <p className="sl__hint mono">Scroll sideways or press play to follow all {p.arch.steps.length} steps →</p> : null}
+        <div className={`sl__scroll${edges.l ? " is-l" : ""}${edges.r ? " is-r" : ""}`} ref={scroller} onScroll={readEdges}>
         <div className="sl" ref={board} style={{ ["--cols" as string]: steps.length, ["--rows" as string]: rows }}>
           {lanes.map((l, r) => (
             <div key={l.name} className="sl__lane" style={{ gridRow: r + 1 }}>
@@ -209,6 +246,7 @@ export default function Architecture({ project: p, onClose }: Props) {
           {geo.edges.map((e) => e.label && (
             <span key={`t${e.i}`} className={`mono sl__label${e.i === at ? " is-run" : ""}`} style={{ left: e.lx, top: e.ly, maxWidth: e.lw }}>{e.label}</span>
           ))}
+        </div>
         </div>
 
         {/* Phones: the same steps top to bottom */}
