@@ -27,6 +27,10 @@ export type ChartIcon =
 /** One box in the flowchart: what happens, in words anyone follows, and the part that does it. */
 export type ChartStep = {
   icon: ChartIcon;
+  /** which swimlane (row) the box sits in */
+  lane: number;
+  /** flowchart shape: start/end pill, decision, data store; a plain process box when left out */
+  kind?: "start" | "end" | "check" | "store";
   title: string;
   text: string;
   tech: string;
@@ -38,6 +42,8 @@ export type ChartStep = {
 
 export type Arch = {
   intro: string;
+  /** swimlanes, top to bottom: the part of the system and what it is built with */
+  lanes: { name: string; tech: string }[];
   steps: ChartStep[];
   /** one line under the chart: what keeps it working */
   note?: string;
@@ -88,9 +94,17 @@ export const projects: Project[] = [
     liveLabel: "Open ScholarStack",
     arch: {
       intro: "From the moment a student opens the site to reading a page that cannot be downloaded.",
+      lanes: [
+        { name: "Student's browser", tech: "React · Canvas" },
+        { name: "Payments", tech: "Razorpay" },
+        { name: "Server", tech: "Cloudflare Workers · Hono" },
+        { name: "Storage", tech: "Supabase · Cloudflare R2" },
+      ],
       steps: [
         {
           icon: "user",
+          lane: 0,
+          kind: "start",
           title: "A student opens the site",
           text: "They pick their batch and branch, and read page one of any unit for free.",
           tech: "React app",
@@ -98,6 +112,7 @@ export const projects: Project[] = [
         },
         {
           icon: "card",
+          lane: 1,
           title: "They pay for the unit",
           text: "Checkout runs inside Razorpay, so the site never sees card details.",
           tech: "Razorpay",
@@ -105,7 +120,9 @@ export const projects: Project[] = [
         },
         {
           icon: "shield",
-          title: "The server checks the payment",
+          lane: 2,
+          kind: "check",
+          title: "Is the payment genuine?",
           text: "Nothing unlocks until the server confirms the payment really came from Razorpay.",
           tech: "Cloudflare Worker · HMAC-SHA256",
           edge: "purchase saved",
@@ -118,6 +135,8 @@ export const projects: Project[] = [
         },
         {
           icon: "db",
+          lane: 3,
+          kind: "store",
           title: "The purchase is recorded",
           text: "Who bought what is stored, so the unit stays unlocked on any device.",
           tech: "Supabase (Postgres)",
@@ -125,6 +144,7 @@ export const projects: Project[] = [
         },
         {
           icon: "cut",
+          lane: 2,
           title: "The page is sent as scrambled tiles",
           text: "Each page is cut into tiles, shuffled and watermarked with that student's ID, straight from storage.",
           tech: "Worker + Cloudflare R2",
@@ -132,6 +152,8 @@ export const projects: Project[] = [
         },
         {
           icon: "canvas",
+          lane: 0,
+          kind: "end",
           title: "The reader rebuilds the page",
           text: "The tiles are put back in order on a canvas. There is never a file to save: 0 downloads so far.",
           tech: "Canvas reader"
@@ -160,9 +182,18 @@ export const projects: Project[] = [
     github: "https://github.com/Vraj26shah/ptxlite",
     arch: {
       intro: "How a GPU kernel goes in, gets checked and shrunk, and comes out proven to do the same thing.",
+      lanes: [
+        { name: "Input", tech: "PTX source" },
+        { name: "Front end", tech: "Lexer · Parser" },
+        { name: "Checks", tech: "Type checker" },
+        { name: "Optimiser", tech: "Liveness pass" },
+        { name: "Proof", tech: "Simulator · ASan · UBSan" },
+      ],
       steps: [
         {
           icon: "file",
+          lane: 0,
+          kind: "start",
           title: "A PTX kernel goes in",
           text: "PTX is the assembly language NVIDIA GPUs run. The input is a plain .ptx text file.",
           tech: ".ptx file",
@@ -170,6 +201,7 @@ export const projects: Project[] = [
         },
         {
           icon: "code",
+          lane: 1,
           title: "It is split into tokens",
           text: "Words, numbers, registers and symbols are recognised one by one.",
           tech: "Lexer",
@@ -177,6 +209,7 @@ export const projects: Project[] = [
         },
         {
           icon: "tree",
+          lane: 1,
           title: "The tokens become a tree",
           text: "The parser builds a tree of kernels and instructions that the rest of the compiler works on.",
           tech: "Recursive-descent parser",
@@ -184,7 +217,9 @@ export const projects: Project[] = [
         },
         {
           icon: "shield",
-          title: "Mistakes are caught",
+          lane: 2,
+          kind: "check",
+          title: "Is the code valid?",
           text: "Wrong operand types or register kinds are rejected, the way NVIDIA's own assembler would.",
           tech: "Type checker",
           edge: "checked tree",
@@ -197,6 +232,7 @@ export const projects: Project[] = [
         },
         {
           icon: "zap",
+          lane: 3,
           title: "Wasted work is removed",
           text: "Values that are never read again are deleted and their registers reused: 15 instructions became 8, 28 registers became 15.",
           tech: "Liveness analysis",
@@ -204,6 +240,8 @@ export const projects: Project[] = [
         },
         {
           icon: "check",
+          lane: 4,
+          kind: "end",
           title: "The result is proven equal",
           text: "Old and new kernels run side by side on a simulator across 300 random programs, with zero memory errors.",
           tech: "Simulator · ASan · UBSan"
@@ -234,9 +272,17 @@ export const projects: Project[] = [
     liveLabel: "Open AgentForge",
     arch: {
       intro: "How one task travels through four AI agents, with a backup model ready if the first one fails.",
+      lanes: [
+        { name: "User", tech: "React dashboard" },
+        { name: "Server", tech: "FastAPI · RBAC · WebSockets" },
+        { name: "Agents", tech: "Analyzer → Reporter" },
+        { name: "Models", tech: "Ollama · Gemini" },
+      ],
       steps: [
         {
           icon: "user",
+          lane: 0,
+          kind: "start",
           title: "Someone submits a task",
           text: "They send it from the dashboard and watch the progress appear live.",
           tech: "React dashboard",
@@ -244,13 +290,16 @@ export const projects: Project[] = [
         },
         {
           icon: "key",
-          title: "Their access is checked",
+          lane: 1,
+          kind: "check",
+          title: "Is this person allowed?",
           text: "Every route checks the person's role before any work starts.",
           tech: "FastAPI · RBAC",
           edge: "approved task"
         },
         {
           icon: "search",
+          lane: 2,
           title: "The Analyzer plans it",
           text: "It breaks the task into clear steps.",
           tech: "Agent 1",
@@ -258,6 +307,7 @@ export const projects: Project[] = [
         },
         {
           icon: "zap",
+          lane: 2,
           title: "The Executor does the work",
           text: "It carries out each step with an AI model.",
           tech: "Agent 2",
@@ -271,6 +321,7 @@ export const projects: Project[] = [
         },
         {
           icon: "check",
+          lane: 2,
           title: "The Validator checks it",
           text: "It looks for mistakes before anything is reported back.",
           tech: "Agent 3",
@@ -278,6 +329,8 @@ export const projects: Project[] = [
         },
         {
           icon: "send",
+          lane: 0,
+          kind: "end",
           title: "The Reporter sends the result",
           text: "The write-up streams back to the dashboard over a live connection.",
           tech: "Agent 4 · WebSockets"
@@ -308,9 +361,17 @@ export const projects: Project[] = [
     github: "https://github.com/Vraj26shah/Flutterapp",
     arch: {
       intro: "What happens inside the app when you open a product, with or without internet.",
+      lanes: [
+        { name: "Screen", tech: "Flutter" },
+        { name: "State", tech: "BLoC" },
+        { name: "Rules", tech: "Use cases" },
+        { name: "Data", tech: "Hive · Dio" },
+      ],
       steps: [
         {
           icon: "phone",
+          lane: 0,
+          kind: "start",
           title: "You tap a product",
           text: "The screen turns that tap into an event.",
           tech: "Flutter screen",
@@ -318,6 +379,7 @@ export const projects: Project[] = [
         },
         {
           icon: "layers",
+          lane: 1,
           title: "The screen's controller reacts",
           text: "Each feature has one controller that turns events into what the screen should show.",
           tech: "BLoC",
@@ -325,6 +387,7 @@ export const projects: Project[] = [
         },
         {
           icon: "box",
+          lane: 2,
           title: "The app's rules decide",
           text: "Plain business logic, kept apart from the UI so it is easy to test.",
           tech: "Use case · Clean Architecture",
@@ -332,6 +395,8 @@ export const projects: Project[] = [
         },
         {
           icon: "db",
+          lane: 3,
+          kind: "store",
           title: "Saved data shows instantly",
           text: "Products are cached on the phone, so the app opens and browses with no network.",
           tech: "Hive cache",
@@ -339,6 +404,7 @@ export const projects: Project[] = [
         },
         {
           icon: "wifi",
+          lane: 3,
           title: "Fresh data comes from the internet",
           text: "If the login token has expired, it is refreshed once while other requests wait.",
           tech: "Dio + interceptor",
@@ -352,6 +418,8 @@ export const projects: Project[] = [
         },
         {
           icon: "check",
+          lane: 0,
+          kind: "end",
           title: "The screen updates",
           text: "194 products in 24 categories, in light and dark mode.",
           tech: "BLoC → Flutter"
@@ -383,9 +451,18 @@ export const projects: Project[] = [
     liveLabel: "Open Father’s Advice",
     arch: {
       intro: "How a student's question finds the mentor most likely to answer it.",
+      lanes: [
+        { name: "Student", tech: "Web app" },
+        { name: "Services", tech: "Node.js · Express" },
+        { name: "AI", tech: "Gemini API" },
+        { name: "Matching", tech: "Algorithm · MongoDB" },
+        { name: "Mentor", tech: "Live session" },
+      ],
       steps: [
         {
           icon: "user",
+          lane: 0,
+          kind: "start",
           title: "A student posts a doubt",
           text: "For example: why does my recursive DFS overflow the stack?",
           tech: "Web app",
@@ -393,6 +470,7 @@ export const projects: Project[] = [
         },
         {
           icon: "server",
+          lane: 1,
           title: "The platform receives it",
           text: "It lands in one of five small services that share the work behind the app.",
           tech: "Node.js + Express",
@@ -400,6 +478,7 @@ export const projects: Project[] = [
         },
         {
           icon: "cpu",
+          lane: 2,
           title: "AI works out what it is about",
           text: "Gemini reads the doubt and tags its topic and difficulty.",
           tech: "Gemini API",
@@ -407,6 +486,8 @@ export const projects: Project[] = [
         },
         {
           icon: "users",
+          lane: 3,
+          kind: "store",
           title: "Mentors are ranked",
           text: "My matching algorithm scores 4,800+ mentors on who is most likely to solve it. The method is a peer-reviewed paper.",
           tech: "Matching algorithm · MongoDB",
@@ -414,6 +495,8 @@ export const projects: Project[] = [
         },
         {
           icon: "send",
+          lane: 4,
+          kind: "end",
           title: "The best mentor takes it",
           text: "They run the session: 32,000+ sessions so far, with 98% of doubts resolved.",
           tech: "Mentor"
