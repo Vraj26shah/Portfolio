@@ -77,8 +77,10 @@
 .bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(220px, auto); gap: 14px; margin-top: clamp(2.5rem, 6vh, 4rem); }
 .bento__link { display: contents; }
 .bento > :nth-child(5) { grid-column: span 2; }
-.bento__card.spotlight-card { height: 100%; padding: 1.6rem; border-radius: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; background-color: #0f0f0e; transition: transform 0.3s var(--ease); }
-.bento__card.spotlight-card:hover { transform: translateY(-3px); }
+.bento__card.spotlight-card { height: 100%; padding: 1.6rem; border-radius: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; background-color: #0f0f0e; transition: translate 0.3s var(--ease); }
+/* The hover lift uses `translate`, not `transform`: the scroll-in animation drives `transform`, and a CSS
+   transition on the same property made the two fight, leaving cards stuck at uneven heights. */
+.bento__card.spotlight-card:hover { translate: 0 -3px; }
 .bento--big { grid-column: span 2; grid-row: span 2; background: radial-gradient(120% 90% at 0% 100%, rgba(255, 90, 31, 0.26), transparent 60%), #0f0f0e !important; }
 .bento--award { grid-column: span 2; background: radial-gradient(100% 120% at 100% 0%, rgba(255, 179, 71, 0.2), transparent 60%), #0f0f0e !important; }
 .bento--wide { grid-column: span 2; }
@@ -837,3 +839,37 @@ main { overflow-x: clip; }
 .sl__scroll.is-l.is-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 4rem, #000 calc(100% - 4rem), transparent); mask-image: linear-gradient(90deg, transparent, #000 4rem, #000 calc(100% - 4rem), transparent); }
 .sl__hint { margin: -0.3rem 0 0.6rem; text-align: right; font-size: 0.72rem; color: rgba(244, 241, 234, 0.6); }
 @media (max-width: 899px) { .sl__hint { display: none; } }
+
+/* Small phones: nothing is cut at the card or screen edge.
+   Project titles size from the screen width, so "ScholarStack" fits on a 320px phone. */
+@media (max-width: 760px) {
+  .pcard__title { font-size: min(2.8rem, 10vw); overflow-wrap: anywhere; }
+  .media--solo { width: 100%; max-width: 100%; min-width: 0; }
+  .media--solo > .vis { width: 100%; min-width: 0; }
+  .code__bar { flex-wrap: wrap; gap: 0.2rem 1rem; }
+}
+@media (max-width: 400px) {
+  .vis--code .code__lines { font-size: 0.66rem; }
+  .vis--code .code__lines li { gap: 0.6rem; padding-inline: 0.75rem; }
+  /* the dock sizes itself to the screen; a forced minimum would push its end icons off a narrow phone */
+  .dock-host .dock-item { min-width: 0; min-height: 0; }
+}
+
+/* How it's built: the close button is pinned to the top-right of the panel and stays there while the
+   panel scrolls. The bar takes no height, so the heading below starts where it did. */
+.arch__closebar { position: sticky; top: 0; z-index: 20; height: 0; display: flex; justify-content: flex-end; pointer-events: none; }
+.arch__close { pointer-events: auto; width: auto; height: 46px; padding: 0 1.1rem 0 0.9rem; gap: 0.45rem; display: inline-flex; align-items: center; border-radius: 999px;
+  font-size: 0.95rem; font-weight: 600; color: #f4f1ea; background: rgba(12, 11, 10, 0.92); border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.8); translate: 0 -0.4rem; }
+.arch__close svg { font-size: 1.15rem; transition: transform 0.25s var(--ease); }
+.arch__close:hover { transform: none; background: var(--tint); color: #0b0b0a; border-color: transparent; }
+.arch__close:hover svg { transform: rotate(90deg); }
+.arch__head { padding-right: 7.5rem; }
+@media (max-width: 560px) {
+  .arch__close { height: 42px; padding: 0 0.95rem 0 0.8rem; font-size: 0.88rem; translate: 0.2rem -0.5rem; }
+  .arch__head { padding-right: 0; padding-top: 2.6rem; }
+}
+
+/* Bento text: wide cards use their width, and lines never end on a lone word ("Read / them"). */
+.bento__t { text-wrap: pretty; }
+.bento--big .bento__t, .bento--award .bento__t, .bento--wide .bento__t { max-width: 52ch; }

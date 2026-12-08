@@ -149,6 +149,10 @@ export default function Architecture({ project: p, onClose }: Props) {
     <div className="arch" role="dialog" aria-modal="true" aria-label={`How ${p.title} is built`} onClick={onClose}
       style={{ ["--ground" as string]: p.ground, ["--tint" as string]: p.tint }}>
       <div className="arch__panel" onClick={(e) => e.stopPropagation()}>
+        {/* Pinned to the top of the panel, so the way out is always on screen however far it is scrolled. */}
+        <div className="arch__closebar">
+          <button ref={closeRef} className="arch__close" onClick={onClose} aria-label="Close"><FiX aria-hidden="true" /><span>Close</span></button>
+        </div>
         <header className="arch__head">
           <div className="arch__intro">
             <p className="mono arch__kicker">How it’s built</p>
@@ -156,7 +160,6 @@ export default function Architecture({ project: p, onClose }: Props) {
             <p className="arch__kind">{p.kind} <span className="mono"><FiCalendar aria-hidden="true" /> {p.when}</span></p>
             <p className="arch__body">{p.body}</p>
           </div>
-          <button ref={closeRef} className="arch__close" onClick={onClose} aria-label="Close"><FiX /></button>
         </header>
 
         <dl className="arch__facts">
@@ -310,6 +313,7 @@ export default function Architecture({ project: p, onClose }: Props) {
           <div className="arch__links">
             {p.live && <a className="btn btn--tint btn--sm" href={p.live} target="_blank" rel="noreferrer">{p.liveLabel}</a>}
             <a className="btn btn--glass btn--sm" href={p.github} target="_blank" rel="noreferrer">Read the code</a>
+            <button className="btn btn--glass btn--sm" onClick={onClose}><FiX aria-hidden="true" /> Back to the page</button>
           </div>
         </div>
       </div>

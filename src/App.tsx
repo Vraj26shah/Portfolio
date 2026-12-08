@@ -125,21 +125,42 @@ function Bento() {
   );
 }
 
-// Desktop runs at an 80% scale (see index.css); sizes set in script follow it too.
-const UI_SCALE = typeof window !== "undefined" && window.matchMedia("(min-width: 900px)").matches ? 0.8 : 1;
+// Sizes set in script follow the root font size (index.css): 0.8 at the 1440x900 design size, more on big screens.
+const uiScale = () => (typeof window === "undefined" ? 1 : parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1);
 
 export default function App() {
   const root = useRef<HTMLDivElement>(null);
   const [arch, setArch] = useState<Project | null>(null);
-  const closeArch = useCallback(() => setArch(null), []);
+  // Opening "How it's built" adds a history entry, so the phone's back gesture or the browser's Back
+  // button closes it instead of leaving the site. Closing it any other way takes that entry back off.
+  const openArch = useCallback((p: Project) => {
+    if (!history.state?.arch) history.pushState({ ...history.state, arch: true }, "");
+    setArch(p);
+  }, []);
+  const closeArch = useCallback(() => {
+    if (history.state?.arch) history.back(); // popstate below clears it
+    else setArch(null);
+  }, []);
+  useEffect(() => {
+    const onPop = () => { if (!history.state?.arch) setArch(null); };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const [desktop] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: fine) and (min-width: 900px)").matches);
+  const [UI_SCALE, setUiScale] = useState(uiScale);
+  useEffect(() => {
+    let t = 0;
+    const on = () => { clearTimeout(t); t = window.setTimeout(() => setUiScale(uiScale()), 150); };
+    window.addEventListener("resize", on);
+    return () => { clearTimeout(t); window.removeEventListener("resize", on); };
+  }, []);
 
   useEffect(() => {
     // #how-<project> opens that project's architecture directly, so a diagram can be linked to.
     const m = location.hash.match(/^#how-(.+)$/);
     const hit = m && projects.find((p) => p.id === m[1]);
-    if (hit) setArch(hit);
-  }, []);
+    if (hit) openArch(hit);
+  }, [openArch]);
 
   useEffect(() => {
     history.scrollRestoration = "manual";
@@ -202,7 +223,8 @@ export default function App() {
         }
       });
 
-      gsap.from(".bento__card", { y: 60, duration: 0.9, stagger: 0.07, ease: "power3.out", scrollTrigger: { trigger: ".bento", start: "top 80%", once: true } });
+      // Cards rise into the grid together; when done the inline transform is removed, so every card sits exactly on its row.
+      gsap.from(".bento__card", { y: 60, opacity: 0, duration: 0.9, stagger: 0.07, ease: "power3.out", clearProps: "transform,opacity", scrollTrigger: { trigger: ".bento", start: "top 85%", once: true } });
       // Experience: the sticky year follows whichever entry is in the middle of the screen.
       const yearEl = document.querySelector<HTMLElement>(".xp__big");
       gsap.utils.toArray<HTMLElement>(".xp__item").forEach((item) => {
@@ -302,7 +324,7 @@ export default function App() {
                           {p.live && <a className="btn btn--tint" href={p.live} target="_blank" rel="noreferrer">{p.liveLabel} <FiArrowUpRight /></a>}
                           {p.apk && <a className="btn btn--tint" href={APK_URL} download><FiSmartphone /> Download the APK</a>}
                           <a className="btn btn--glass" href={p.github} target="_blank" rel="noreferrer"><FiGithub /> Code</a>
-                          <button className="btn btn--glass" onClick={() => setArch(p)}><FiLayers /> How it’s built</button>
+                          <button className="btn btn--glass" onClick={() => openArch(p)}><FiLayers /> How it’s built</button>
                         </div>
                         {p.apk && <p className="pcard__note mono">Android 64-bit · 23 MB · v1.0.0</p>}
                       </div>

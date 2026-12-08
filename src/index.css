@@ -54,8 +54,11 @@ ol, ul { list-style: none; }
 }
 .tabular { font-variant-numeric: tabular-nums; }
 
-/* Desktop default scale: the site at 100% zoom looks like the browser at 80%. All CSS sizes are rem
-   (vite.config.ts converts px), so this one value scales the layout; vw/svh parts already fit the screen. */
+/* Desktop scale. All CSS sizes are rem (vite.config.ts converts px), so this one value scales the
+   whole layout. The design is drawn at 1440x900 with a 12.8px root (the browser at 80%); bigger screens
+   scale it up in proportion, by whichever of width or height runs out first, so a 1920x1080 or
+   2560x1440 monitor shows the same composition, larger, instead of a small island in the middle.
+   Smaller desktops keep 12.8px and rely on the short-screen rules in App.css. */
 @media (min-width: 900px) {
-  :root { font-size: 80%; }
+  :root { font-size: clamp(12.8px, min(0.8889vw, 1.4222vh), 30px); }
 }
