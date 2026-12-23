@@ -873,3 +873,15 @@ main { overflow-x: clip; }
 /* Bento text: wide cards use their width, and lines never end on a lone word ("Read / them"). */
 .bento__t { text-wrap: pretty; }
 .bento--big .bento__t, .bento--award .bento__t, .bento--wide .bento__t { max-width: 52ch; }
+
+/* Very short wide screens (a phone turned sideways, a tiny browser window): a card cannot fit in one
+   screen height, so cards grow to their content and stick the way they do on phones (App.tsx), and
+   every line and button of a card can be scrolled to. */
+@media (min-width: 900px) and (max-height: 560px) {
+  .pcard { height: auto; padding: 72px var(--gutter) 18px; }
+  .pcard__grid { height: auto; }
+  .pcard__media { height: auto; padding-block: 1rem; }
+  .media__float { position: relative; right: auto; bottom: auto; width: 80%; margin: -14% 0 0 auto; }
+  .media--phones { height: 340px; }
+  .pstack__hold { display: none; }
+}

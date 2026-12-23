@@ -179,7 +179,8 @@ export default function App() {
       // Phone cards are taller than the screen: each sticks once its bottom reaches the bottom of the screen,
       // so it is read in full before the next one slides over it.
       const setTops = () => {
-        const phone = window.innerWidth < 900;
+        // phones, and wide screens too short for a whole card (a phone turned sideways); matches App.css
+        const phone = window.matchMedia("(max-width: 899px), (max-height: 560px)").matches;
         gsap.utils.toArray<HTMLElement>(".pcard").forEach((card) => {
           card.style.top = phone ? `${Math.min(64, window.innerHeight - card.offsetHeight)}px` : "";
         });
