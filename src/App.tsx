@@ -182,7 +182,10 @@ export default function App() {
         // phones, and wide screens too short for a whole card (a phone turned sideways); matches App.css
         const phone = window.matchMedia("(max-width: 899px), (max-height: 560px)").matches;
         gsap.utils.toArray<HTMLElement>(".pcard").forEach((card) => {
-          card.style.top = phone ? `${Math.min(64, window.innerHeight - card.offsetHeight)}px` : "";
+          // an upright desktop monitor: the card is shorter than the screen (App.css), so it is held in the middle
+          const tall = !phone && window.matchMedia("(max-aspect-ratio: 1/1)").matches;
+          card.style.top = phone ? `${Math.min(64, window.innerHeight - card.offsetHeight)}px`
+            : tall ? `${Math.max(0, Math.round((window.innerHeight - card.offsetHeight) / 2))}px` : "";
         });
       };
       setTops();

@@ -885,3 +885,35 @@ main { overflow-x: clip; }
   .media--phones { height: 340px; }
   .pstack__hold { display: none; }
 }
+
+/* Hero: the city/status row stays at the top of the frame, and the name, the line, the text and the
+   buttons sit together in the middle of the space below it. On a tall or big screen the extra height
+   is shared above and below the group, instead of piling up as one empty gap under the top row. */
+.hero__name { margin: auto 0 0; }
+.hero__bottom { margin-bottom: auto; }
+@media (min-width: 900px) {
+  .hero__top { margin-bottom: clamp(1.5rem, 4vh, 3rem); }
+}
+/* Tall screens (a monitor turned upright, a tablet held upright): the hero frame stops growing taller
+   than its width calls for, so it does not become a tall box with a small group in the middle.
+   Wide screens are unaffected (100svh is already the smaller value there); phones keep a full screen. */
+@media (min-width: 900px) {
+  .hero, .hero__inner { min-height: min(100svh, 68vw); }
+}
+@media (min-width: 600px) and (max-width: 899px) {
+  .hero, .hero__inner { min-height: min(100svh, 104vw); }
+  /* the stacked name keeps growing from the phone size instead of dropping back at 761px */
+  .hero__name { font-size: clamp(9rem, 21vw, 11.5rem); }
+  /* the dock floats over the page here, not inside the frame, so the frame needs little room under the buttons */
+  .hero__inner { padding-bottom: 72px; }
+  .hero__top { margin-bottom: 1.5rem; }
+}
+
+/* Desktop screens taller than they are wide (a monitor turned upright): a project card sizes to its
+   content instead of stretching to the full screen height with empty space above and below it. */
+@media (min-width: 900px) and (max-aspect-ratio: 1/1) {
+  .pcard { height: auto; }
+  .pcard__grid { height: auto; padding-block: clamp(2.5rem, 5vw, 4rem); }
+  .pcard__media { height: auto; }
+  .pstack__hold { height: 30svh; }
+}
