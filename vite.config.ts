@@ -5,7 +5,7 @@ import type { Plugin as PostcssPlugin } from "postcss";
 
 /**
  * Every CSS px length (over 2px) becomes rem, so the whole layout follows the root font size.
- * Desktop sets that to 80% (index.css), which gives the look of the browser at 80% zoom.
+ * Desktop sizes it from the screen (index.css): 100% at 1440x900, larger on big screens.
  * Media query conditions are untouched (they are at-rule params, not declarations).
  */
 const pxToRem = (): PostcssPlugin => ({

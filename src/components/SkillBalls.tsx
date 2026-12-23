@@ -82,7 +82,7 @@ export default function SkillBalls() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       // Size from the pit's area: all the balls together cover about a third of it, so they settle in
       // the lower part and leave the heading above them readable.
-      // On desktop the caps grow with the page scale (index.css), so big screens get bigger balls, not more empty pit.
+      // On desktop the caps grow with the page scale (index.css; the caps were drawn at a 12.8px root), so big screens get bigger balls, not more empty pit.
       const k = window.innerWidth >= 900 ? Math.max(1, parseFloat(getComputedStyle(document.documentElement).fontSize) / 12.8 || 1) : 1;
       R = Math.round(Math.min((W < 560 ? 30 : 42) * k, Math.max(18 * k, Math.sqrt((W * H * 0.34) / (Math.PI * items.length)))));
     };

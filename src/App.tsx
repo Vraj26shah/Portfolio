@@ -125,7 +125,7 @@ function Bento() {
   );
 }
 
-// Sizes set in script follow the root font size (index.css): 0.8 at the 1440x900 design size, more on big screens.
+// Sizes set in script follow the root font size (index.css): 1 at the 1440x900 design size, more on big screens.
 const uiScale = () => (typeof window === "undefined" ? 1 : parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1);
 
 export default function App() {

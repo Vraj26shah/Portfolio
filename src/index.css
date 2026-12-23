@@ -59,18 +59,18 @@ ol, ul { list-style: none; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 /* Desktop scale. All CSS sizes are rem (vite.config.ts converts px), so this one value scales the
-   whole layout. The design is drawn at 1440x900 with a 12.8px root (the browser at 80%).
+   whole layout. The design is drawn at 1440x900 at normal size: a 16px root, the browser at 100%.
    - Bigger screens (1920x1080, 2560x1440, 4K, ultrawide) scale it up by whichever of width or height
      runs out first, so they show the same composition, larger, never taller than the screen.
    - Smaller screens (1366x768, 1280x720, 1536x864 at 125% scaling, iPad landscape) scale it down with
-     the width, so the 1440 layout keeps its proportions instead of crowding; it stops at 12px so body
+     the width, so the 1440 layout keeps its proportions instead of crowding; it stops at 15px so body
      text stays readable, and the short-screen rules in App.css take care of low heights.
    The first line is the fallback for browsers without clamp(); the svh line replaces the vh line where
    svh exists, so tablets size from the visible screen, not the one behind the browser's toolbars. */
 @media (min-width: 900px) {
   :root {
-    font-size: 80%;
-    font-size: clamp(12px, max(min(0.8889vw, 12.8px), min(0.8889vw, 1.4222vh)), 30px);
-    font-size: clamp(12px, max(min(0.8889vw, 12.8px), min(0.8889vw, 1.4222svh)), 30px);
+    font-size: 100%;
+    font-size: clamp(15px, max(min(1.1111vw, 16px), min(1.1111vw, 1.7778vh)), 37.4px);
+    font-size: clamp(15px, max(min(1.1111vw, 16px), min(1.1111vw, 1.7778svh)), 37.4px);
   }
 }
